@@ -86,3 +86,45 @@ def check_tier1_red_flags(
             triggered.append(f"tier1:red_flag_keyword ({keyword})")
 
     return triggered
+
+
+_AGE_VULNERABILITY_WEIGHTS: dict[AgeGroup, float] = {
+    AgeGroup.ADULT: 0.20,
+    AgeGroup.ELDERLY: 0.70,
+    AgeGroup.INFANT_CHILD: 0.85,
+}
+
+
+def compute_tier2_score(
+    intake: ClinicalIntakePayload,
+    vision: VisionScoreResult,
+) -> ScoreBreakdown:
+    """Compute weighted Tier-2 composite risk score in [0.0, 1.0].
+
+    Weights per MVP spec:
+    - pain_scale: 40%
+    - duration_hours progression factor: 20%
+    - visual severity score: 25%
+    - age_group vulnerability weight: 15%
+    """
+    pain_norm = min(max((intake.pain_scale - 1) / 9.0, 0.0), 1.0)
+    # Progression saturates at 72 hours (3 days) for acute symptom escalation.
+    duration_norm = min(max(intake.duration_hours / 72.0, 0.0), 1.0)
+    visual_norm = min(max(vision.visual_severity_score, 0.0), 1.0)
+    age_norm = _AGE_VULNERABILITY_WEIGHTS[intake.age_group]
+
+    composite = (
+        0.40 * pain_norm
+        + 0.20 * duration_norm
+        + 0.25 * visual_norm
+        + 0.15 * age_norm
+    )
+    composite = round(min(max(composite, 0.0), 1.0), 4)
+
+    return ScoreBreakdown(
+        pain_component=round(pain_norm, 4),
+        duration_component=round(duration_norm, 4),
+        visual_component=round(visual_norm, 4),
+        age_component=round(age_norm, 4),
+        composite_score=composite,
+    )
