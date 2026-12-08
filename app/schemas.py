@@ -104,3 +104,98 @@ class ClinicalIntakePayload(BaseModel):
             return []
         cleaned = [item.strip() for item in value if item and item.strip().lower() != "none"]
         return cleaned
+
+
+class VisionScoreResult(BaseModel):
+    """Zero-shot visual symptom classification output from MedSigLIP-448."""
+
+    top_category: VisualSymptomCategory
+    category_probabilities: dict[VisualSymptomCategory, float] = Field(
+        default_factory=dict,
+        description="Calibrated probabilities across the 6 standardized symptom categories.",
+    )
+    visual_severity_score: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Normalized 0.0-1.0 visual severity contribution.",
+    )
+    model_used: str = Field(
+        default="google/medsiglip-448",
+        description="Identifier of the vision encoder or offline fallback used.",
+    )
+
+
+class ScoreBreakdown(BaseModel):
+    """Auditable component breakdown for Tier-2 composite risk scoring."""
+
+    pain_component: float = Field(..., ge=0.0, le=1.0)
+    duration_component: float = Field(..., ge=0.0, le=1.0)
+    visual_component: float = Field(..., ge=0.0, le=1.0)
+    age_component: float = Field(..., ge=0.0, le=1.0)
+    composite_score: float = Field(..., ge=0.0, le=1.0)
+
+
+class TriageResult(BaseModel):
+    """Deterministic output from the isolated Classification & Triage Engine."""
+
+    triage_level: TriageLevel
+    visual_category: VisualSymptomCategory
+    tier1_override_triggered: bool = Field(
+        default=False,
+        description="True when a hard red-flag rule forced immediate HIGH triage.",
+    )
+    triggered_rules: list[str] = Field(
+        default_factory=list,
+        description="Human-readable audit trail of triggered red-flag or scoring rules.",
+    )
+    score_breakdown: ScoreBreakdown
+
+
+class OTCSuggestion(BaseModel):
+    """Verified low-risk OTC option strictly gated to LOW triage cases."""
+
+    ingredient: str
+    use_case: str
+    guidance: str
+    contraindication_notes: str
+    source: str = Field(default="OpenFDA OTC Monograph")
+
+
+class FinalReport(BaseModel):
+    """Triage-gated first-aid, OTC (LOW only), and escalation output."""
+
+    session_id: str
+    triage_level: TriageLevel
+    visual_category: VisualSymptomCategory
+    summary: str
+    immediate_actions: list[str] = Field(default_factory=list)
+    otc_suggestions: list[OTCSuggestion] = Field(
+        default_factory=list,
+        description="Must remain empty whenever triage_level != LOW.",
+    )
+    escalation_triggers: list[str] = Field(default_factory=list)
+    disclaimer: str
+    language: SupportedLanguage = SupportedLanguage.EN
+    sources: list[str] = Field(default_factory=list)
+
+
+class ChatTurnRequest(BaseModel):
+    """Incoming user turn for the OPQRST multimodal chat endpoint."""
+
+    session_id: str = Field(..., min_length=1)
+    message: str = Field(..., min_length=1)
+    language: SupportedLanguage = SupportedLanguage.EN
+    image_uri: Optional[str] = None
+
+
+class ChatTurnResponse(BaseModel):
+    """Response from a single OPQRST intake turn (with optional completed report)."""
+
+    session_id: str
+    turn_number: int = Field(..., ge=1, le=4)
+    assistant_message: str
+    intake_complete: bool = False
+    handoff_payload: Optional[ClinicalIntakePayload] = None
+    final_report: Optional[FinalReport] = None
+
