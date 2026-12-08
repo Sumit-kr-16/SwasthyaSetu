@@ -24,14 +24,14 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 15:** Integrate `vision_scorer` + `triage_engine` into `assess_case()` with tests.
 
 ## Phase 3: Triage-Gated First-Aid & OTC RAG Engine (16–23)
-- [ ] **CP 16:** Author Red Cross / WHO-aligned first-aid protocols in `knowledge_base/red_cross_first_aid/`.
-- [ ] **CP 17:** Author OpenFDA / DailyMed-aligned OTC monographs in `knowledge_base/openfda_otc_monographs/`.
-- [ ] **CP 18:** Implement document chunker and index builder in `knowledge_base/build_index.py`.
-- [ ] **CP 19:** Implement `rag_engine.py` retrieval layer with metadata filtering.
-- [ ] **CP 20:** Implement strict triage-gating policy (`HIGH`, `MID`, `LOW`) in `app/services/rag_engine.py`.
-- [ ] **CP 21:** Enforce mandatory escalation triggers and verification disclaimers on all outputs.
-- [ ] **CP 22:** Add medication-gating and contraindication tests in `tests/test_rag_engine.py`.
-- [ ] **CP 23:** Build local knowledge index and run end-to-end RAG retrieval smoke test.
+- [x] **CP 16:** Author Red Cross / WHO-aligned first-aid protocols in `knowledge_base/red_cross_first_aid/`.
+- [x] **CP 17:** Author OpenFDA / DailyMed-aligned OTC monographs in `knowledge_base/openfda_otc_monographs/`.
+- [x] **CP 18:** Implement document chunker and index builder in `knowledge_base/build_index.py`.
+- [x] **CP 19:** Implement `rag_engine.py` retrieval layer with metadata filtering.
+- [x] **CP 20:** Implement strict triage-gating policy (`HIGH`, `MID`, `LOW`) in `app/services/rag_engine.py`.
+- [x] **CP 21:** Enforce mandatory escalation triggers and verification disclaimers on all outputs.
+- [x] **CP 22:** Add medication-gating and contraindication tests in `tests/test_rag_engine.py`.
+- [x] **CP 23:** Build local knowledge index and run end-to-end RAG retrieval smoke test.
 
 ## Phase 4: Interactive Chat VLM & Multilingual NLP Gateway (24–31)
 - [ ] **CP 24:** Author strict OPQRST system prompt in `app/prompts/opqrst_system.txt`.
