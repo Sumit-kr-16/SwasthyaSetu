@@ -165,3 +165,17 @@ def evaluate_triage(
         triggered_rules=[tier2_rule],
         score_breakdown=breakdown,
     )
+
+
+async def assess_case(
+    intake: ClinicalIntakePayload,
+) -> tuple[VisionScoreResult, TriageResult]:
+    """Run isolated vision scoring followed by deterministic triage evaluation."""
+    from app.services.vision_scorer import score_symptom_image
+
+    vision = await score_symptom_image(
+        image_uri=intake.image_uri,
+        symptoms=[*intake.normalized_symptoms, *intake.red_flag_symptoms_reported],
+    )
+    triage = evaluate_triage(intake=intake, vision=vision)
+    return vision, triage

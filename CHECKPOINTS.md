@@ -14,14 +14,14 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 07:** Add schema validation and boundary unit tests in `tests/test_schemas.py`.
 
 ## Phase 2: Isolated Classification & Deterministic Triage Engine (08–15)
-- [ ] **CP 08:** Implement Tier-1 hard red-flag rule engine in `app/services/triage_engine.py`.
-- [ ] **CP 09:** Implement Tier-2 composite risk score calculator in `app/services/triage_engine.py`.
-- [ ] **CP 10:** Add `evaluate_triage()` orchestrator with auditable rule & score breakdown.
-- [ ] **CP 11:** Add unit tests for red-flag overrides and score boundaries in `tests/test_triage_engine.py`.
-- [ ] **CP 12:** Implement `google/medsiglip-448` zero-shot visual symptom scorer in `app/services/vision_scorer.py`.
-- [ ] **CP 13:** Add deterministic offline fallback scorer in `app/services/vision_scorer.py`.
-- [ ] **CP 14:** Add vision scorer unit tests in `tests/test_vision_scorer.py`.
-- [ ] **CP 15:** Integrate `vision_scorer` + `triage_engine` into `assess_case()` with tests.
+- [x] **CP 08:** Implement Tier-1 hard red-flag rule engine in `app/services/triage_engine.py`.
+- [x] **CP 09:** Implement Tier-2 composite risk score calculator in `app/services/triage_engine.py`.
+- [x] **CP 10:** Add `evaluate_triage()` orchestrator with auditable rule & score breakdown.
+- [x] **CP 11:** Add unit tests for red-flag overrides and score boundaries in `tests/test_triage_engine.py`.
+- [x] **CP 12:** Implement `google/medsiglip-448` zero-shot visual symptom scorer in `app/services/vision_scorer.py`.
+- [x] **CP 13:** Add deterministic offline fallback scorer in `app/services/vision_scorer.py`.
+- [x] **CP 14:** Add vision scorer unit tests in `tests/test_vision_scorer.py`.
+- [x] **CP 15:** Integrate `vision_scorer` + `triage_engine` into `assess_case()` with tests.
 
 ## Phase 3: Triage-Gated First-Aid & OTC RAG Engine (16–23)
 - [ ] **CP 16:** Author Red Cross / WHO-aligned first-aid protocols in `knowledge_base/red_cross_first_aid/`.
