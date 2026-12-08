@@ -91,3 +91,77 @@ async def score_image_hf(
         visual_severity_score=compute_visual_severity(probs),
         model_used=model_id,
     )
+
+
+_KEYWORD_CATEGORY_HINTS: tuple[tuple[tuple[str, ...], VisualSymptomCategory], ...] = (
+    (
+        ("deep", "bleeding", "laceration", "gash", "arterial", "spurting"),
+        VisualSymptomCategory.DEEP_LACERATION_ACTIVE_BLEEDING,
+    ),
+    (
+        ("pus", "purulent", "infected", "oozing", "abscess", "warmth"),
+        VisualSymptomCategory.PURULENT_OR_INFECTED_WOUND,
+    ),
+    (
+        ("burn", "scald", "blister", "charred", "acid", "chemical"),
+        VisualSymptomCategory.THERMAL_OR_CHEMICAL_BURN,
+    ),
+    (
+        ("rash", "hives", "itch", "pruritus", "erythema", "dermatitis", "bite"),
+        VisualSymptomCategory.ALLERGIC_OR_INFECTIOUS_RASH,
+    ),
+    (
+        ("bruise", "bruising", "swelling", "hematoma", "sprain", "bump"),
+        VisualSymptomCategory.LOCALIZED_BRUISING_SWELLING,
+    ),
+)
+
+
+def score_image_offline(
+    symptoms: Optional[list[str]] = None,
+    image_uri: Optional[str] = None,
+) -> VisionScoreResult:
+    """Deterministic offline scorer using symptom/filename hints when HF API is unavailable."""
+    haystack = " ".join([*(symptoms or []), image_uri or ""]).lower()
+
+    matched = VisualSymptomCategory.SUPERFICIAL_ABRASION_CUT
+    for keywords, category in _KEYWORD_CATEGORY_HINTS:
+        if any(kw in haystack for kw in keywords):
+            matched = category
+            break
+
+    probs: dict[VisualSymptomCategory, float] = {
+        cat: 0.04 for cat in VisualSymptomCategory
+    }
+    probs[matched] = 0.80
+
+    return VisionScoreResult(
+        top_category=matched,
+        category_probabilities=probs,
+        visual_severity_score=compute_visual_severity(probs),
+        model_used="offline-deterministic-fallback",
+    )
+
+
+async def score_symptom_image(
+    image_uri: Optional[str],
+    symptoms: Optional[list[str]] = None,
+) -> VisionScoreResult:
+    """Score symptom image via MedSigLIP-448 HF API or deterministic offline fallback."""
+    settings = get_settings()
+    if (
+        not settings.offline_mode
+        and settings.hf_api_token
+        and image_uri
+        and Path(image_uri).is_file()
+    ):
+        try:
+            return await score_image_hf(
+                image_path=Path(image_uri),
+                hf_token=settings.hf_api_token,
+                model_id=settings.medsiglip_model_id,
+            )
+        except httpx.HTTPError:
+            pass
+
+    return score_image_offline(symptoms=symptoms, image_uri=image_uri)
