@@ -1,0 +1,17 @@
+# Core Web & Validation
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+
+# HTTP & Async Clients
+httpx==0.28.1
+
+# Data, Embeddings & Retrieval
+numpy==2.2.1
+scikit-learn==1.6.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.2
