@@ -5,13 +5,13 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 ---
 
 ## Phase 1: Foundation & Data Contracts (01–07)
-- [ ] **CP 01:** Add 50-checkpoint development roadmap (`CHECKPOINTS.md`) and `.gitignore`.
-- [ ] **CP 02:** Add `.env.example` and `requirements.txt`, and initialize Python `.venv`.
-- [ ] **CP 03:** Scaffold project directory layout (`app/`, `knowledge_base/`, `ui/`, `tests/`).
-- [ ] **CP 04:** Implement core enums and clinical intake Pydantic contracts in `app/schemas.py`.
-- [ ] **CP 05:** Implement triage, RAG, and report Pydantic contracts in `app/schemas.py`.
-- [ ] **CP 06:** Add environment-driven settings in `app/config.py`.
-- [ ] **CP 07:** Add schema validation and boundary unit tests in `tests/test_schemas.py`.
+- [x] **CP 01:** Add 50-checkpoint development roadmap (`CHECKPOINTS.md`) and `.gitignore`.
+- [x] **CP 02:** Add `.env.example` and `requirements.txt`, and initialize Python `.venv`.
+- [x] **CP 03:** Scaffold project directory layout (`app/`, `knowledge_base/`, `ui/`, `tests/`).
+- [x] **CP 04:** Implement core enums and clinical intake Pydantic contracts in `app/schemas.py`.
+- [x] **CP 05:** Implement triage, RAG, and report Pydantic contracts in `app/schemas.py`.
+- [x] **CP 06:** Add environment-driven settings in `app/config.py`.
+- [x] **CP 07:** Add schema validation and boundary unit tests in `tests/test_schemas.py`.
 
 ## Phase 2: Isolated Classification & Deterministic Triage Engine (08–15)
 - [ ] **CP 08:** Implement Tier-1 hard red-flag rule engine in `app/services/triage_engine.py`.
