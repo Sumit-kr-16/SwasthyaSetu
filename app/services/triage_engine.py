@@ -128,3 +128,40 @@ def compute_tier2_score(
         age_component=round(age_norm, 4),
         composite_score=composite,
     )
+
+
+def evaluate_triage(
+    intake: ClinicalIntakePayload,
+    vision: VisionScoreResult,
+) -> TriageResult:
+    """Evaluate deterministic triage tier from intake payload and vision scores."""
+    tier1_rules = check_tier1_red_flags(intake, vision)
+    breakdown = compute_tier2_score(intake, vision)
+
+    if tier1_rules:
+        return TriageResult(
+            triage_level=TriageLevel.HIGH,
+            visual_category=vision.top_category,
+            tier1_override_triggered=True,
+            triggered_rules=tier1_rules,
+            score_breakdown=breakdown,
+        )
+
+    score = breakdown.composite_score
+    if score >= 0.70:
+        level = TriageLevel.HIGH
+        tier2_rule = f"tier2:composite_high ({score:.4f} >= 0.70)"
+    elif score >= 0.35:
+        level = TriageLevel.MID
+        tier2_rule = f"tier2:composite_mid (0.35 <= {score:.4f} < 0.70)"
+    else:
+        level = TriageLevel.LOW
+        tier2_rule = f"tier2:composite_low ({score:.4f} < 0.35)"
+
+    return TriageResult(
+        triage_level=level,
+        visual_category=vision.top_category,
+        tier1_override_triggered=False,
+        triggered_rules=[tier2_rule],
+        score_breakdown=breakdown,
+    )
