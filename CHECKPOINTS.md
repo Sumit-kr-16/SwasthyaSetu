@@ -34,14 +34,14 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 23:** Build local knowledge index and run end-to-end RAG retrieval smoke test.
 
 ## Phase 4: Interactive Chat VLM & Multilingual NLP Gateway (24–31)
-- [ ] **CP 24:** Author strict OPQRST system prompt in `app/prompts/opqrst_system.txt`.
-- [ ] **CP 25:** Implement 2–4 turn OPQRST state machine and JSON handoff parser in `app/services/chat_vlm.py`.
-- [ ] **CP 26:** Wire Gemini 2.5 Flash / MedGemma API client with offline test stub in `app/services/chat_vlm.py`.
-- [ ] **CP 27:** Add VLM turn progression and safety boundary tests in `tests/test_chat_vlm.py`.
-- [ ] **CP 28:** Create bilingual regional medical term preservation glossary in `app/services/medical_glossary.py`.
-- [ ] **CP 29:** Implement Multilingual NLP Gateway (ASR, NMT, optional TTS) in `app/services/nlp_gateway.py`.
-- [ ] **CP 30:** Add glossary preservation and language tests in `tests/test_nlp_gateway.py`.
-- [ ] **CP 31:** Implement multilingual response synthesis formatter for `FinalReport`.
+- [x] **CP 24:** Author strict OPQRST system prompt in `app/prompts/opqrst_system.txt`.
+- [x] **CP 25:** Implement 2–4 turn OPQRST state machine and JSON handoff parser in `app/services/chat_vlm.py`.
+- [x] **CP 26:** Wire Gemini 2.5 Flash / MedGemma API client with offline test stub in `app/services/chat_vlm.py`.
+- [x] **CP 27:** Add VLM turn progression and safety boundary tests in `tests/test_chat_vlm.py`.
+- [x] **CP 28:** Create bilingual regional medical term preservation glossary in `app/services/medical_glossary.py`.
+- [x] **CP 29:** Implement Multilingual NLP Gateway (ASR, NMT, optional TTS) in `app/services/nlp_gateway.py`.
+- [x] **CP 30:** Add glossary preservation and language tests in `tests/test_nlp_gateway.py`.
+- [x] **CP 31:** Implement multilingual response synthesis formatter for `FinalReport`.
 
 ## Phase 5: FastAPI Backend & Deterministic Orchestration (32–36)
 - [ ] **CP 32:** Implement session store and end-to-end orchestrator in `app/services/orchestrator.py`.
