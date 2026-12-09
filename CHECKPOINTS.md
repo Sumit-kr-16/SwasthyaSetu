@@ -62,8 +62,8 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 45:** Serve and visually verify the live UI in a browser.
 
 ## Phase 7: 30-Case Clinical Safety Suite & Final Polish (46–50)
-- [ ] **CP 46:** Create 30-case synthetic clinical test dataset (`tests/fixtures/clinical_cases_30.json`).
-- [ ] **CP 47:** Implement automated safety suite in `tests/test_safety_suite.py` (0% under-triage, 100% OTC gating).
-- [ ] **CP 48:** Run full `pytest` suite and resolve any edge cases or warnings.
-- [ ] **CP 49:** Update `README.md` with setup, architecture, and safety verification docs.
-- [ ] **CP 50:** Final audit, mark all checkpoints complete, and push to `origin/main`.
+- [x] **CP 46:** Create 30-case synthetic clinical test dataset (`tests/fixtures/clinical_cases_30.json`).
+- [x] **CP 47:** Implement automated safety suite in `tests/test_safety_suite.py` (0% under-triage, 100% OTC gating).
+- [x] **CP 48:** Run full `pytest` suite and resolve any edge cases or warnings.
+- [x] **CP 49:** Update `README.md` with setup, architecture, and safety verification docs.
+- [x] **CP 50:** Final audit, mark all checkpoints complete, and push to `origin/main`.
