@@ -84,7 +84,7 @@ def serve_logo() -> FileResponse:
     return FileResponse(path=str(logo_path), media_type="image/png")
 
 
-@app.get("/", include_in_schema=False)
+@app.get("/", include_in_schema=False, response_model=None)
 def serve_ui_root() -> FileResponse | JSONResponse:
     """Serve the clinical web UI when available."""
     index_path = UI_STATIC_DIR / "index.html"

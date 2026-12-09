@@ -44,11 +44,11 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 31:** Implement multilingual response synthesis formatter for `FinalReport`.
 
 ## Phase 5: FastAPI Backend & Deterministic Orchestration (32–36)
-- [ ] **CP 32:** Implement session store and end-to-end orchestrator in `app/services/orchestrator.py`.
-- [ ] **CP 33:** Implement FastAPI endpoints (`/health`, `/session/start`, `/chat/turn`, `/triage/assess`, `/audio/transcribe`) in `app/main.py`.
-- [ ] **CP 34:** Add image upload validation and structured error handlers in `app/main.py`.
-- [ ] **CP 35:** Configure static asset serving for the custom UI and `Logo_SwasthyaSetu.png`.
-- [ ] **CP 36:** Add FastAPI integration tests in `tests/test_api.py`.
+- [x] **CP 32:** Implement session store and end-to-end orchestrator in `app/services/orchestrator.py`.
+- [x] **CP 33:** Implement FastAPI endpoints (`/health`, `/session/start`, `/chat/turn`, `/triage/assess`, `/audio/transcribe`) in `app/main.py`.
+- [x] **CP 34:** Add image upload validation and structured error handlers in `app/main.py`.
+- [x] **CP 35:** Configure static asset serving for the custom UI and `Logo_SwasthyaSetu.png`.
+- [x] **CP 36:** Add FastAPI integration tests in `tests/test_api.py`.
 
 ## Phase 6: Anti-Vibe-Coded Clinical UI (37–45)
 - [ ] **CP 37:** Design clinical design tokens and layout CSS in `ui/static/styles.css`.
