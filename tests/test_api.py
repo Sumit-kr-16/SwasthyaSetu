@@ -16,6 +16,16 @@ def test_health_and_logo_endpoints() -> None:
     assert logo.status_code == 200
     assert logo.headers["content-type"] == "image/png"
 
+    ui_root = client.get("/")
+    assert ui_root.status_code == 200
+    assert "SwasthyaSetu" in ui_root.text
+
+    css = client.get("/static/styles.css")
+    assert css.status_code == 200
+
+    js = client.get("/static/app.js")
+    assert js.status_code == 200
+
 
 def test_session_and_multi_turn_chat_flow() -> None:
     start = client.post("/api/v1/session/start", json={"language": "en"})

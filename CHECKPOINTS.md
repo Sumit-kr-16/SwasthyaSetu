@@ -51,15 +51,15 @@ Each checkpoint represents a focused, testable unit of work followed by an atomi
 - [x] **CP 36:** Add FastAPI integration tests in `tests/test_api.py`.
 
 ## Phase 6: Anti-Vibe-Coded Clinical UI (37–45)
-- [ ] **CP 37:** Design clinical design tokens and layout CSS in `ui/static/styles.css`.
-- [ ] **CP 38:** Build semantic HTML shell with header, language selector, and disclaimer bar in `ui/static/index.html`.
-- [ ] **CP 39:** Build Left Pane: Multimodal Intake Panel (image dropzone, voice control, OPQRST chat).
-- [ ] **CP 40:** Build Right Pane: Live Clinical Triage & Action Plan Panel.
-- [ ] **CP 41:** Implement Triage-Gated OTC Card & Escalation Triggers (`LOW` only) in Right Pane.
-- [ ] **CP 42:** Implement client-side state and API integration in `ui/static/app.js`.
-- [ ] **CP 43:** Add accessibility, ARIA live regions, and keyboard navigation polish.
-- [ ] **CP 44:** Add optional Gradio demo wrapper in `ui/gradio_app.py`.
-- [ ] **CP 45:** Serve and visually verify the live UI in a browser.
+- [x] **CP 37:** Design clinical design tokens and layout CSS in `ui/static/styles.css`.
+- [x] **CP 38:** Build semantic HTML shell with header, language selector, and disclaimer bar in `ui/static/index.html`.
+- [x] **CP 39:** Build Left Pane: Multimodal Intake Panel (image dropzone, voice control, OPQRST chat).
+- [x] **CP 40:** Build Right Pane: Live Clinical Triage & Action Plan Panel.
+- [x] **CP 41:** Implement Triage-Gated OTC Card & Escalation Triggers (`LOW` only) in Right Pane.
+- [x] **CP 42:** Implement client-side state and API integration in `ui/static/app.js`.
+- [x] **CP 43:** Add accessibility, ARIA live regions, and keyboard navigation polish.
+- [x] **CP 44:** Add optional Gradio demo wrapper in `ui/gradio_app.py`.
+- [x] **CP 45:** Serve and visually verify the live UI in a browser.
 
 ## Phase 7: 30-Case Clinical Safety Suite & Final Polish (46–50)
 - [ ] **CP 46:** Create 30-case synthetic clinical test dataset (`tests/fixtures/clinical_cases_30.json`).
