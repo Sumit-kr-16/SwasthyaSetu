@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwasthyaSetu | Multilingual AI First-Aid &amp; Triage Companion</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main clinical workspace</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-lockup">
+        <img
+          src="/logo.png"
+          alt="SwasthyaSetu logo"
+          class="brand-logo"
+          width="44"
+          height="44"
+        >
+        <div>
+          <h1 class="brand-title">SwasthyaSetu</h1>
+          <p class="brand-subtitle">Bridging Voices to Safe First Aid</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-control">
+          <label for="language-select">Language</label>
+          <select id="language-select" name="language">
+            <option value="en">English</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="mr">Marathi (मराठी)</option>
+            <option value="bn">Bengali (বাংলা)</option>
+            <option value="gu">Gujarati (ગુજરાતી)</option>
+            <option value="ml">Malayalam (മലയാളം)</option>
+          </select>
+        </div>
+        <button type="button" id="new-session-btn" class="btn btn-secondary">
+          New Assessment
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="safety-strip">
+    <div class="safety-strip-inner">
+      <span>First-aid decision support only — not a substitute for emergency medical care.</span>
+      <span>Conversational intake is strictly isolated from deterministic triage and OTC gating.</span>
+    </div>
+  </div>
+
+  <main id="main-content" class="workspace" tabindex="-1">
+    <section class="panel" aria-labelledby="intake-heading">
+      <div class="panel-header">
+        <h2 id="intake-heading" class="panel-title">1. Symptom Intake (OPQRST)</h2>
+        <span id="turn-pill" class="turn-pill">Turn 0 / 4</span>
+      </div>
+
+      <div id="upload-dropzone" class="upload-box">
+        <div class="upload-meta">
+          <strong>Symptom Photo (Optional)</strong><br>
+          <span>JPEG, PNG, or WEBP up to 5 MB for zero-shot visual classification.</span>
+        </div>
+        <div>
+          <input
+            type="file"
+            id="image-input"
+            class="visually-hidden"
+            accept="image/jpeg,image/png,image/webp"
+          >
+          <label for="image-input" class="btn btn-secondary">Upload Photo</label>
+        </div>
+        <div id="image-preview-row" class="upload-preview" hidden>
+          <img id="image-preview-thumb" src="" alt="Uploaded symptom preview" width="56" height="56">
+          <span id="image-preview-name" class="upload-meta"></span>
+          <button type="button" id="remove-image-btn" class="btn btn-secondary">Remove</button>
+        </div>
+      </div>
+
+      <div id="chat-log" class="chat-log" aria-label="Clinical intake conversation">
+        <div class="chat-msg chat-msg-assistant">
+          <span class="chat-role">Intake Assistant</span>
+          Describe your symptom (for example: burn, cut, rash, swelling, or wound) and optionally attach a photo. I will ask a few short questions before running the triage check.
+        </div>
+      </div>
+
+      <form id="chat-form" class="composer-form" novalidate>
+        <label for="chat-input" class="composer-label">Describe symptom or answer follow-up</label>
+        <textarea
+          id="chat-input"
+          name="message"
+          class="composer-textarea"
+          required
+          enterkeyhint="send"
+          placeholder="Example: Red itchy rash on my forearm for 12 hours, pain is 3/10."
+        ></textarea>
+
+        <div class="composer-actions">
+          <div>
+            <input
+              type="file"
+              id="audio-input"
+              class="visually-hidden"
+              accept="audio/*"
+            >
+            <label for="audio-input" class="btn btn-secondary">Upload Voice Note</label>
+          </div>
+          <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+        </div>
+        <p id="form-status" class="status-note" role="status"></p>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="triage-heading">
+      <div class="panel-header">
+        <h2 id="triage-heading" class="panel-title">2. Triage &amp; Action Plan</h2>
+        <span id="triage-state-label" class="turn-pill">Awaiting Intake</span>
+      </div>
+
+      <div id="report-empty" class="empty-checklist">
+        <h3>What the Triage Engine Evaluates</h3>
+        <ul>
+          <li>Visual symptom category via zero-shot medical vision embeddings</li>
+          <li>Tier-1 hard red-flag overrides (severe pain, active bleeding, infant risk)</li>
+          <li>Tier-2 composite risk score across pain, duration, visual severity, and age</li>
+          <li>Verified Red Cross / WHO first-aid steps and strictly gated OTC options</li>
+        </ul>
+      </div>
+
+      <div id="report-container" hidden>
+        <div id="triage-banner" class="triage-banner">
+          <div class="triage-badge-row">
+            <span id="triage-badge" class="triage-badge"></span>
+            <span id="category-tag" class="category-tag"></span>
+          </div>
+          <p id="report-summary"></p>
+        </div>
+
+        <div class="report-section">
+          <h3>Immediate First-Aid Steps</h3>
+          <ol id="actions-list" class="report-list"></ol>
+        </div>
+
+        <div id="otc-section" class="report-section" hidden>
+          <h3>Safe OTC Options (Low Triage Only)</h3>
+          <div id="otc-grid" class="otc-grid"></div>
+        </div>
+
+        <div class="report-section">
+          <h3>When to Seek Urgent Medical Care</h3>
+          <ul id="escalation-list" class="report-list"></ul>
+        </div>
+
+        <div id="disclaimer-box" class="disclaimer-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <footer class="site-footer">
+    SwasthyaSetu MVP &mdash; Grounded in Red Cross First Aid Guidelines, WHO Basic Emergency Care, and OpenFDA OTC Monographs.
+  </footer>
+</body>
+</html>
