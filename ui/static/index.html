@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SwasthyaSetu | Multilingual AI First-Aid &amp; Triage Companion</title>
+  <link rel="icon" href="/logo.png" type="image/png">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/app.js" defer></script>
 </head>
@@ -62,6 +63,19 @@
         <span id="turn-pill" class="turn-pill">Turn 0 / 4</span>
       </div>
 
+      <nav aria-label="Assessment progress">
+        <ol class="stepper" id="intake-stepper">
+          <li class="step-item step-active" aria-current="step">1. Describe</li>
+          <li class="step-item">2. Duration &amp; Pain</li>
+          <li class="step-item">3. Context</li>
+          <li class="step-item">4. Triage Plan</li>
+        </ol>
+      </nav>
+
+      <div class="redflag-notice">
+        <strong>Emergency Check:</strong> If there is uncontrolled bleeding, chest pain, trouble breathing, or facial/tongue swelling, call <strong>112 / 108</strong> immediately.
+      </div>
+
       <div id="upload-dropzone" class="upload-box">
         <div class="upload-meta">
           <strong>Symptom Photo (Optional)</strong><br>
@@ -90,6 +104,16 @@
         </div>
       </div>
 
+      <div id="quick-chips" class="chip-group">
+        <span class="chip-group-label">Quick symptom starters</span>
+        <div class="chip-row">
+          <button type="button" class="symptom-chip" data-prompt="I have a minor cut or scrape.">Minor cut or scrape</button>
+          <button type="button" class="symptom-chip" data-prompt="I have a thermal burn or scald.">Thermal burn / scald</button>
+          <button type="button" class="symptom-chip" data-prompt="I have an itchy red rash or hives.">Itchy rash / hives</button>
+          <button type="button" class="symptom-chip" data-prompt="I have localized bruising and swelling.">Bruising / swelling</button>
+        </div>
+      </div>
+
       <form id="chat-form" class="composer-form" novalidate>
         <label for="chat-input" class="composer-label">Describe symptom or answer follow-up</label>
         <textarea
@@ -102,14 +126,17 @@
         ></textarea>
 
         <div class="composer-actions">
-          <div>
+          <div class="voice-controls">
+            <button type="button" id="record-voice-btn" class="btn btn-secondary" aria-pressed="false">
+              Record Voice
+            </button>
             <input
               type="file"
               id="audio-input"
               class="visually-hidden"
               accept="audio/*"
             >
-            <label for="audio-input" class="btn btn-secondary">Upload Voice Note</label>
+            <label for="audio-input" class="btn btn-secondary">Upload Audio</label>
           </div>
           <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
         </div>
@@ -136,11 +163,26 @@
       <div id="report-container" hidden>
         <div id="triage-banner" class="triage-banner">
           <div class="triage-badge-row">
-            <span id="triage-badge" class="triage-badge"></span>
+            <span class="triage-icon-wrap">
+              <svg id="triage-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 8v4m0 4h.01"></path>
+              </svg>
+              <span id="triage-badge" class="triage-badge"></span>
+            </span>
             <span id="category-tag" class="category-tag"></span>
           </div>
           <p id="report-summary"></p>
+          <a id="emergency-call-cta" href="tel:112" class="btn-emergency" hidden>
+            Call Emergency Services (112)
+          </a>
         </div>
+
+        <details id="cds-details" class="cds-details" hidden>
+          <summary>Why this triage level? (Auditable Clinical Rules &amp; Score)</summary>
+          <div id="score-grid" class="score-grid"></div>
+          <ul id="rules-list" class="report-list"></ul>
+        </details>
 
         <div class="report-section">
           <h3>Immediate First-Aid Steps</h3>
@@ -158,6 +200,15 @@
         </div>
 
         <div id="disclaimer-box" class="disclaimer-box"></div>
+
+        <div class="report-actions">
+          <button type="button" id="copy-summary-btn" class="btn btn-secondary">
+            Copy Clinical Summary
+          </button>
+          <button type="button" id="print-summary-btn" class="btn btn-secondary">
+            Print Summary
+          </button>
+        </div>
       </div>
     </section>
   </main>
