@@ -86,9 +86,10 @@ class SwasthyaSetuOrchestrator:
             reply_en, target_lang=language
         )
 
+        triage_result: Optional[TriageResult] = None
         final_report: Optional[FinalReport] = None
         if complete and handoff is not None:
-            _, _, final_report = await self.assess_intake(handoff)
+            _, triage_result, final_report = await self.assess_intake(handoff)
 
         return ChatTurnResponse(
             session_id=session_id,
@@ -96,6 +97,7 @@ class SwasthyaSetuOrchestrator:
             assistant_message=reply_localized,
             intake_complete=complete,
             handoff_payload=handoff,
+            triage_result=triage_result,
             final_report=final_report,
         )
 

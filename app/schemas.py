@@ -197,5 +197,6 @@ class ChatTurnResponse(BaseModel):
     assistant_message: str
     intake_complete: bool = False
     handoff_payload: Optional[ClinicalIntakePayload] = None
+    triage_result: Optional[TriageResult] = None
     final_report: Optional[FinalReport] = None
 
