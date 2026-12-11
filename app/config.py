@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     offline_mode: bool = True
+    local_gpu_mode: bool = False
+    whisper_model_size: str = "small"
 
     # Module 2: Interactive Chat VLM
     gemini_api_key: str = ""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import mimetypes
@@ -199,10 +200,39 @@ async def score_symptom_image(
     image_uri: Optional[str],
     symptoms: Optional[list[str]] = None,
 ) -> VisionScoreResult:
-    """Score symptom image via MedSigLIP-448 HF API, Gemini vision fallback, or offline."""
+    """Score symptom image via local GPU MedSigLIP, HF API, Gemini vision, or offline."""
     settings = get_settings()
     if not settings.offline_mode and image_uri and Path(image_uri).is_file():
         image_path = Path(image_uri)
+        if settings.local_gpu_mode:
+            try:
+                from app.services.local_model_manager import run_medsiglip_local
+
+                anchor_to_cat = {
+                    anchor: cat for cat, anchor in CLINICAL_VISUAL_ANCHORS.items()
+                }
+                raw_scores = await asyncio.to_thread(
+                    run_medsiglip_local,
+                    image_path,
+                    list(anchor_to_cat.keys()),
+                    settings.medsiglip_model_id,
+                    settings.hf_api_token or None,
+                )
+                probs = {
+                    anchor_to_cat[label]: score
+                    for label, score in raw_scores.items()
+                    if label in anchor_to_cat
+                }
+                if probs:
+                    top_cat = max(probs, key=lambda c: probs[c])
+                    return VisionScoreResult(
+                        top_category=top_cat,
+                        category_probabilities=probs,
+                        visual_severity_score=compute_visual_severity(probs),
+                        model_used=f"{settings.medsiglip_model_id}-local-gpu",
+                    )
+            except Exception:
+                pass
         if settings.hf_api_token:
             try:
                 return await score_image_hf(

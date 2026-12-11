@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import mimetypes
 from typing import Optional
@@ -162,6 +163,22 @@ class NLPGateway:
         settings = get_settings()
         if settings.offline_mode:
             return "[Offline ASR] Audio received; please review or type symptom details."
+
+        if settings.local_gpu_mode:
+            try:
+                from app.services.local_model_manager import run_whisper_local
+
+                transcript = await asyncio.to_thread(
+                    run_whisper_local,
+                    audio_bytes,
+                    filename,
+                    language.value,
+                    settings.whisper_model_size,
+                )
+                if transcript:
+                    return transcript
+            except Exception:
+                pass
 
         if settings.sarvam_api_key:
             try:
