@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     # Module 2: Interactive Chat VLM
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     # Module 3A: Zero-Shot Medical Vision Scorer
     hf_api_token: str = ""

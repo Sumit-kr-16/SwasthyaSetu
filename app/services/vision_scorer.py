@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import json
+import mimetypes
 from pathlib import Path
 from typing import Optional
 
@@ -69,7 +71,7 @@ async def score_image_hf(
         "parameters": {"candidate_labels": list(anchor_to_cat.keys())},
     }
     headers = {"Authorization": f"Bearer {hf_token}"}
-    url = f"https://api-inference.huggingface.co/models/{model_id}"
+    url = f"https://router.huggingface.co/hf-inference/models/{model_id}"
 
     async with httpx.AsyncClient(timeout=20.0) as client:
         response = await client.post(url, json=payload, headers=headers)
@@ -143,25 +145,81 @@ def score_image_offline(
     )
 
 
+async def score_image_gemini_vision(
+    image_path: Path,
+    gemini_api_key: str,
+    model_name: str = "gemini-3.5-flash-lite",
+) -> VisionScoreResult:
+    """Fallback live zero-shot visual symptom scorer using Gemini multimodal API."""
+    mime_type, _ = mimetypes.guess_type(str(image_path))
+    image_b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    categories_list = ", ".join(cat.value for cat in VisualSymptomCategory)
+    prompt = (
+        "Classify this clinical symptom photo into probabilities across these exact 6 categories: "
+        f"{categories_list}. "
+        'Return ONLY JSON: {"category_probabilities": {<category>: <float 0..1>}}.'
+    )
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model_name}:generateContent?key={gemini_api_key}"
+    )
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": mime_type or "image/jpeg", "data": image_b64}},
+                ]
+            }
+        ],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        resp = await client.post(url, json=body)
+        resp.raise_for_status()
+        raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(raw)
+
+    raw_probs = parsed.get("category_probabilities", {})
+    probs: dict[VisualSymptomCategory, float] = {
+        cat: float(raw_probs.get(cat.value, 0.0)) for cat in VisualSymptomCategory
+    }
+    if sum(probs.values()) <= 0:
+        raise ValueError("Empty vision probabilities from Gemini.")
+    top_cat = max(probs, key=lambda c: probs[c])
+    return VisionScoreResult(
+        top_category=top_cat,
+        category_probabilities=probs,
+        visual_severity_score=compute_visual_severity(probs),
+        model_used=f"{model_name}-vision-fallback",
+    )
+
+
 async def score_symptom_image(
     image_uri: Optional[str],
     symptoms: Optional[list[str]] = None,
 ) -> VisionScoreResult:
-    """Score symptom image via MedSigLIP-448 HF API or deterministic offline fallback."""
+    """Score symptom image via MedSigLIP-448 HF API, Gemini vision fallback, or offline."""
     settings = get_settings()
-    if (
-        not settings.offline_mode
-        and settings.hf_api_token
-        and image_uri
-        and Path(image_uri).is_file()
-    ):
-        try:
-            return await score_image_hf(
-                image_path=Path(image_uri),
-                hf_token=settings.hf_api_token,
-                model_id=settings.medsiglip_model_id,
-            )
-        except httpx.HTTPError:
-            pass
+    if not settings.offline_mode and image_uri and Path(image_uri).is_file():
+        image_path = Path(image_uri)
+        if settings.hf_api_token:
+            try:
+                return await score_image_hf(
+                    image_path=image_path,
+                    hf_token=settings.hf_api_token,
+                    model_id=settings.medsiglip_model_id,
+                )
+            except httpx.HTTPError:
+                pass
+        if settings.gemini_api_key:
+            try:
+                return await score_image_gemini_vision(
+                    image_path=image_path,
+                    gemini_api_key=settings.gemini_api_key,
+                    model_name=settings.gemini_model,
+                )
+            except (httpx.HTTPError, KeyError, IndexError, ValueError, json.JSONDecodeError):
+                pass
 
     return score_image_offline(symptoms=symptoms, image_uri=image_uri)
