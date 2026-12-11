@@ -75,8 +75,8 @@ def health_check() -> dict[str, object]:
         "offline_mode": settings.offline_mode,
         "engines": {
             "gemini_vlm": bool(live and settings.gemini_api_key),
-            "medsiglip_vision": bool(live and settings.hf_api_token),
-            "sarvam_nlp": bool(live and settings.sarvam_api_key),
+            "medsiglip_vision": bool(live and (settings.hf_api_token or settings.gemini_api_key)),
+            "sarvam_nlp": bool(live and (settings.sarvam_api_key or settings.gemini_api_key)),
         },
     }
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import mimetypes
 from typing import Optional
 
 import httpx
@@ -27,6 +28,29 @@ SARVAM_LANGUAGE_CODES: dict[SupportedLanguage, str] = {
 class NLPGateway:
     """Handles Speech-to-Text, Translation (to/from English), and optional TTS."""
 
+    async def _gemini_generate(
+        self,
+        parts: list[dict],
+    ) -> Optional[str]:
+        """Call Gemini API for lightweight audio transcription or translation."""
+        settings = get_settings()
+        if settings.offline_mode or not settings.gemini_api_key:
+            return None
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{settings.gemini_model}:generateContent?key={settings.gemini_api_key}"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=25.0) as client:
+                resp = await client.post(
+                    url,
+                    json={"contents": [{"parts": parts}]},
+                )
+                resp.raise_for_status()
+                return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except (httpx.HTTPError, KeyError, IndexError):
+            return None
+
     async def translate_to_english(
         self,
         text: str,
@@ -38,27 +62,44 @@ class NLPGateway:
             return glossary_normalized
 
         settings = get_settings()
-        if settings.offline_mode or not settings.sarvam_api_key:
+        if settings.offline_mode:
             return glossary_normalized
 
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    "https://api.sarvam.ai/translate",
-                    headers={"api-subscription-key": settings.sarvam_api_key},
-                    json={
-                        "input": glossary_normalized,
-                        "source_language_code": SARVAM_LANGUAGE_CODES[source_lang],
-                        "target_language_code": "en-IN",
-                        "model": "mayura:v1",
-                    },
-                )
-                resp.raise_for_status()
-                translated = resp.json().get("translated_text")
-                if translated:
-                    return preserve_medical_terms(translated)
-        except httpx.HTTPError:
-            pass
+        if settings.sarvam_api_key:
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(
+                        "https://api.sarvam.ai/translate",
+                        headers={"api-subscription-key": settings.sarvam_api_key},
+                        json={
+                            "input": glossary_normalized,
+                            "source_language_code": SARVAM_LANGUAGE_CODES[source_lang],
+                            "target_language_code": "en-IN",
+                            "model": "mayura:v1",
+                        },
+                    )
+                    resp.raise_for_status()
+                    translated = resp.json().get("translated_text")
+                    if translated:
+                        return preserve_medical_terms(translated)
+            except httpx.HTTPError:
+                pass
+
+        if settings.gemini_api_key:
+            translated = await self._gemini_generate(
+                [
+                    {
+                        "text": (
+                            f"Translate the following {source_lang.value} medical symptom text "
+                            "to clear, accurate English. Output ONLY the translated text:\n\n"
+                            f"{glossary_normalized}"
+                        )
+                    }
+                ]
+            )
+            if translated:
+                return preserve_medical_terms(translated)
+
         return glossary_normalized
 
     async def translate_from_english(
@@ -71,25 +112,45 @@ class NLPGateway:
             return text
 
         settings = get_settings()
-        if settings.offline_mode or not settings.sarvam_api_key:
+        if settings.offline_mode:
             return text
 
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    "https://api.sarvam.ai/translate",
-                    headers={"api-subscription-key": settings.sarvam_api_key},
-                    json={
-                        "input": text,
-                        "source_language_code": "en-IN",
-                        "target_language_code": SARVAM_LANGUAGE_CODES[target_lang],
-                        "model": "mayura:v1",
-                    },
-                )
-                resp.raise_for_status()
-                return resp.json().get("translated_text") or text
-        except httpx.HTTPError:
-            return text
+        if settings.sarvam_api_key:
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(
+                        "https://api.sarvam.ai/translate",
+                        headers={"api-subscription-key": settings.sarvam_api_key},
+                        json={
+                            "input": text,
+                            "source_language_code": "en-IN",
+                            "target_language_code": SARVAM_LANGUAGE_CODES[target_lang],
+                            "model": "mayura:v1",
+                        },
+                    )
+                    resp.raise_for_status()
+                    translated = resp.json().get("translated_text")
+                    if translated:
+                        return translated
+            except httpx.HTTPError:
+                pass
+
+        if settings.gemini_api_key:
+            translated = await self._gemini_generate(
+                [
+                    {
+                        "text": (
+                            f"Translate the following English medical first-aid guidance into "
+                            f"natural, plain-language {target_lang.value}. Output ONLY the "
+                            f"translated text:\n\n{text}"
+                        )
+                    }
+                ]
+            )
+            if translated:
+                return translated
+
+        return text
 
     async def transcribe_audio(
         self,
@@ -97,28 +158,53 @@ class NLPGateway:
         filename: str,
         language: SupportedLanguage,
     ) -> str:
-        """Transcribe uploaded audio via Sarvam Saarika API (or offline placeholder)."""
+        """Transcribe uploaded audio via Sarvam Saarika API or Gemini multimodal audio."""
         settings = get_settings()
-        if settings.offline_mode or not settings.sarvam_api_key:
+        if settings.offline_mode:
             return "[Offline ASR] Audio received; please review or type symptom details."
 
-        try:
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                files = {"file": (filename, audio_bytes, "audio/wav")}
-                data = {
-                    "model": "saarika:v2",
-                    "language_code": SARVAM_LANGUAGE_CODES[language],
-                }
-                resp = await client.post(
-                    "https://api.sarvam.ai/speech-to-text",
-                    headers={"api-subscription-key": settings.sarvam_api_key},
-                    data=data,
-                    files=files,
-                )
-                resp.raise_for_status()
-                return resp.json().get("transcript", "").strip()
-        except httpx.HTTPError:
-            return "[ASR unavailable] Please enter your symptom description in text."
+        if settings.sarvam_api_key:
+            try:
+                async with httpx.AsyncClient(timeout=25.0) as client:
+                    files = {"file": (filename, audio_bytes, "audio/wav")}
+                    data = {
+                        "model": "saarika:v2",
+                        "language_code": SARVAM_LANGUAGE_CODES[language],
+                    }
+                    resp = await client.post(
+                        "https://api.sarvam.ai/speech-to-text",
+                        headers={"api-subscription-key": settings.sarvam_api_key},
+                        data=data,
+                        files=files,
+                    )
+                    resp.raise_for_status()
+                    return resp.json().get("transcript", "").strip()
+            except httpx.HTTPError:
+                pass
+
+        if settings.gemini_api_key:
+            mime_type, _ = mimetypes.guess_type(filename)
+            audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
+            transcript = await self._gemini_generate(
+                [
+                    {
+                        "text": (
+                            f"Transcribe this spoken audio accurately in {language.value} "
+                            "(or English if spoken in English). Return ONLY the transcript text."
+                        )
+                    },
+                    {
+                        "inline_data": {
+                            "mime_type": mime_type or "audio/webm",
+                            "data": audio_b64,
+                        }
+                    },
+                ]
+            )
+            if transcript:
+                return transcript
+
+        return "[ASR unavailable] Please enter your symptom description in text."
 
     async def synthesize_speech(
         self,
