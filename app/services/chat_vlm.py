@@ -5,7 +5,9 @@ Strictly decoupled from triage classification and medication recommendations.
 
 from __future__ import annotations
 
+import base64
 import json
+import mimetypes
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -159,8 +161,21 @@ class ChatVLMService:
             "assistant_message (string), intake_complete (boolean), "
             "and optional handoff_payload (object matching ClinicalIntakePayload)."
         )
+        parts: list[dict] = [{"text": prompt}]
+        if state.image_uri and Path(state.image_uri).is_file():
+            img_path = Path(state.image_uri)
+            mime_type, _ = mimetypes.guess_type(str(img_path))
+            parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": mime_type or "image/jpeg",
+                        "data": base64.b64encode(img_path.read_bytes()).decode("ascii"),
+                    }
+                }
+            )
+
         body = {
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": parts}],
             "generationConfig": {"responseMimeType": "application/json"},
         }
         try:

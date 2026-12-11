@@ -65,13 +65,19 @@ class ImageUploadResponse(BaseModel):
 
 
 @app.get("/health")
-def health_check() -> dict[str, str]:
+def health_check() -> dict[str, object]:
     """Liveness and configuration health check."""
     settings = get_settings()
+    live = not settings.offline_mode
     return {
         "status": "ok",
         "environment": settings.app_env,
-        "offline_mode": str(settings.offline_mode).lower(),
+        "offline_mode": settings.offline_mode,
+        "engines": {
+            "gemini_vlm": bool(live and settings.gemini_api_key),
+            "medsiglip_vision": bool(live and settings.hf_api_token),
+            "sarvam_nlp": bool(live and settings.sarvam_api_key),
+        },
     }
 
 
