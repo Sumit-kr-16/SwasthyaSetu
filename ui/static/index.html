@@ -359,17 +359,19 @@
         </div>
 
         <form id="reminder-form" class="monitoring-form" novalidate>
-          <div class="field-group">
-            <label for="rem-med-preset">Select Predefined Medication (or type custom below)</label>
-            <select id="rem-med-preset" class="select-input">
-              <option value="">-- Choose a common medication --</option>
-            </select>
-          </div>
-
           <div class="optional-grid" style="margin: 0;">
             <div class="field-group">
               <label for="rem-med-name">Medication Name</label>
-              <input type="text" id="rem-med-name" class="text-input" placeholder="e.g. Paracetamol (Acetaminophen)" required>
+              <input
+                type="text"
+                id="rem-med-name"
+                class="text-input"
+                list="med-presets-list"
+                placeholder="Select or type medication name"
+                autocomplete="off"
+                required
+              >
+              <datalist id="med-presets-list"></datalist>
             </div>
             <div class="field-group">
               <label for="rem-dose">Dose</label>

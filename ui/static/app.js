@@ -95,8 +95,9 @@
     docsCountPill: document.getElementById("docs-count-pill"),
 
     reminderForm: document.getElementById("reminder-form"),
-    remMedPreset: document.getElementById("rem-med-preset"),
+    remMedList: document.getElementById("med-presets-list"),
     remMedName: document.getElementById("rem-med-name"),
+    remPresetMap: new Map(),
     remDose: document.getElementById("rem-dose"),
     remTiming: document.getElementById("rem-timing"),
     remFrequency: document.getElementById("rem-frequency"),
@@ -532,12 +533,14 @@
       const resp = await fetch("/api/v1/monitoring/medications/presets");
       if (!resp.ok) return;
       const presets = await resp.json();
+      els.remMedList.replaceChildren();
+      els.remPresetMap.clear();
       for (const med of presets) {
+        els.remPresetMap.set(med.name.toLowerCase(), med.default_dose);
         const opt = document.createElement("option");
         opt.value = med.name;
-        opt.dataset.dose = med.default_dose;
-        opt.textContent = `${med.name} (${med.default_dose})`;
-        els.remMedPreset.appendChild(opt);
+        opt.label = `${med.name} (${med.default_dose})`;
+        els.remMedList.appendChild(opt);
       }
     } catch {
       // Non-fatal
@@ -785,7 +788,6 @@
         }),
       });
       if (!resp.ok) throw new Error("Failed to save reminder.");
-      els.remMedPreset.value = "";
       els.remMedName.value = "";
       els.remDose.value = "";
       els.remDescription.value = "";
@@ -877,11 +879,10 @@
   });
   els.docUploadForm.addEventListener("submit", handleDocUpload);
 
-  els.remMedPreset.addEventListener("change", () => {
-    const selected = els.remMedPreset.selectedOptions[0];
-    if (selected && selected.value) {
-      els.remMedName.value = selected.value;
-      els.remDose.value = selected.dataset.dose || "";
+  els.remMedName.addEventListener("input", () => {
+    const matchedDose = els.remPresetMap.get(els.remMedName.value.trim().toLowerCase());
+    if (matchedDose) {
+      els.remDose.value = matchedDose;
     }
   });
 
