@@ -12,25 +12,54 @@
     mediaRecorder: null,
     audioChunks: [],
     isRecording: false,
+    recordingTarget: "chat",
+    activeSection: "intake",
+    docFile: null,
+    remImageUri: null,
+    reminders: [],
+    triggeredMinuteKey: "",
   };
 
   const els = {
     engineStatusPill: document.getElementById("engine-status-pill"),
     langSelect: document.getElementById("language-select"),
     newSessionBtn: document.getElementById("new-session-btn"),
-    turnPill: document.getElementById("turn-pill"),
-    stepperItems: Array.from(document.querySelectorAll("#intake-stepper .step-item")),
+    navTabs: Array.from(document.querySelectorAll(".nav-tab")),
+    sections: {
+      intake: document.getElementById("section-intake"),
+      assessment: document.getElementById("section-assessment"),
+      monitoring: document.getElementById("section-monitoring"),
+    },
+    alarmBanner: document.getElementById("alarm-banner"),
+    alarmBannerText: document.getElementById("alarm-banner-text"),
+    dismissAlarmBtn: document.getElementById("dismiss-alarm-btn"),
+
+    // Section 1
+    intakeForm: document.getElementById("intake-form"),
     dropzone: document.getElementById("upload-dropzone"),
     imageInput: document.getElementById("image-input"),
+    cameraInput: document.getElementById("camera-input"),
     imagePreviewRow: document.getElementById("image-preview-row"),
     imagePreviewThumb: document.getElementById("image-preview-thumb"),
     imagePreviewName: document.getElementById("image-preview-name"),
     removeImageBtn: document.getElementById("remove-image-btn"),
-    chatLog: document.getElementById("chat-log"),
-    quickChips: document.getElementById("quick-chips"),
+    intakeDescription: document.getElementById("intake-description"),
     chipButtons: Array.from(document.querySelectorAll(".symptom-chip")),
+    intakeRecordBtn: document.getElementById("intake-record-btn"),
+    intakeAudioInput: document.getElementById("intake-audio-input"),
+    intakeDuration: document.getElementById("intake-duration"),
+    intakeDurationUnit: document.getElementById("intake-duration-unit"),
+    intakeSeverity: document.getElementById("intake-severity"),
+    intakeStatus: document.getElementById("intake-status"),
+    intakeContinueBtn: document.getElementById("intake-continue-btn"),
+
+    // Section 2
+    turnPill: document.getElementById("turn-pill"),
+    stepperItems: Array.from(document.querySelectorAll("#intake-stepper .step-item")),
+    chatLog: document.getElementById("chat-log"),
     chatForm: document.getElementById("chat-form"),
     chatInput: document.getElementById("chat-input"),
+    backToIntakeBtn: document.getElementById("back-to-intake-btn"),
     recordVoiceBtn: document.getElementById("record-voice-btn"),
     audioInput: document.getElementById("audio-input"),
     sendBtn: document.getElementById("send-btn"),
@@ -53,6 +82,31 @@
     disclaimerBox: document.getElementById("disclaimer-box"),
     copySummaryBtn: document.getElementById("copy-summary-btn"),
     printSummaryBtn: document.getElementById("print-summary-btn"),
+    gotoMonitoringBtn: document.getElementById("goto-monitoring-btn"),
+
+    // Section 3: Monitoring
+    docUploadForm: document.getElementById("doc-upload-form"),
+    docTitle: document.getElementById("doc-title"),
+    docCategory: document.getElementById("doc-category"),
+    docFileInput: document.getElementById("doc-file-input"),
+    docCameraInput: document.getElementById("doc-camera-input"),
+    docStatus: document.getElementById("doc-status"),
+    docsList: document.getElementById("docs-list"),
+    docsCountPill: document.getElementById("docs-count-pill"),
+
+    reminderForm: document.getElementById("reminder-form"),
+    remMedPreset: document.getElementById("rem-med-preset"),
+    remMedName: document.getElementById("rem-med-name"),
+    remDose: document.getElementById("rem-dose"),
+    remTiming: document.getElementById("rem-timing"),
+    remFrequency: document.getElementById("rem-frequency"),
+    remDescription: document.getElementById("rem-description"),
+    remImageInput: document.getElementById("rem-image-input"),
+    remImageName: document.getElementById("rem-image-name"),
+    remStatus: document.getElementById("rem-status"),
+    remindersList: document.getElementById("reminders-list"),
+    remindersCountPill: document.getElementById("reminders-count-pill"),
+
     srStatus: document.getElementById("sr-status"),
   };
 
@@ -60,8 +114,22 @@
     els.srStatus.textContent = text;
   }
 
-  function setStatus(text) {
-    els.formStatus.textContent = text;
+  function switchSection(name) {
+    state.activeSection = name;
+    for (const [key, sec] of Object.entries(els.sections)) {
+      sec.hidden = key !== name;
+    }
+    for (const tab of els.navTabs) {
+      if (tab.dataset.section === name) {
+        tab.setAttribute("aria-current", "page");
+      } else {
+        tab.removeAttribute("aria-current");
+      }
+    }
+    if (name === "monitoring") {
+      loadDocuments();
+      loadReminders();
+    }
   }
 
   function updateStepper(activeIndex, allDone = false) {
@@ -84,7 +152,7 @@
 
     const label = document.createElement("span");
     label.className = "chat-role";
-    label.textContent = role === "user" ? "You" : "Intake Assistant";
+    label.textContent = role === "user" ? "You" : "Clinical Assistant";
 
     const body = document.createElement("div");
     body.textContent = text;
@@ -98,7 +166,7 @@
   function resetReportPanel() {
     state.lastReport = null;
     state.lastTriage = null;
-    els.triageStateLabel.textContent = "Awaiting Intake";
+    els.triageStateLabel.textContent = "Narrowing Cause";
     els.reportEmpty.hidden = false;
     els.reportContainer.hidden = true;
     els.otcSection.hidden = true;
@@ -114,6 +182,7 @@
   function clearImage() {
     state.imageUri = null;
     els.imageInput.value = "";
+    els.cameraInput.value = "";
     els.imagePreviewRow.hidden = true;
     els.imagePreviewThumb.src = "";
     els.imagePreviewName.textContent = "";
@@ -123,16 +192,15 @@
     state.language = els.langSelect.value;
     state.turnNumber = 0;
     els.turnPill.textContent = "Turn 0 / 4";
-    els.quickChips.hidden = false;
     updateStepper(0, false);
     clearImage();
     resetReportPanel();
-
+    els.intakeDescription.value = "";
+    els.intakeDuration.value = "";
+    els.intakeSeverity.value = "";
     els.chatLog.replaceChildren();
-    appendMessage(
-      "assistant",
-      "Describe your symptom (for example: burn, cut, rash, swelling, or wound) and optionally attach a photo. I will ask a few short questions before running the triage check."
-    );
+    els.intakeStatus.textContent = "Provide a photo, a description, or both to continue.";
+    switchSection("intake");
 
     try {
       const resp = await fetch("/api/v1/session/start", {
@@ -143,15 +211,14 @@
       if (!resp.ok) throw new Error("Failed to initialize session.");
       const data = await resp.json();
       state.sessionId = data.session_id;
-      setStatus("Ready for intake.");
     } catch {
-      setStatus("Could not reach backend session endpoint.");
+      els.intakeStatus.textContent = "Could not reach backend session endpoint.";
     }
   }
 
   async function uploadImageFile(file) {
     if (!file) return;
-    setStatus("Uploading symptom image...");
+    els.intakeStatus.textContent = "Uploading symptom photo...";
     const formData = new FormData();
     formData.append("file", file);
 
@@ -169,15 +236,15 @@
       els.imagePreviewThumb.src = URL.createObjectURL(file);
       els.imagePreviewName.textContent = file.name;
       els.imagePreviewRow.hidden = false;
-      setStatus("Symptom photo attached.");
+      els.intakeStatus.textContent = "Symptom photo attached.";
       announce("Symptom photo attached.");
     } catch (err) {
-      setStatus(err.message);
+      els.intakeStatus.textContent = err.message;
     }
   }
 
-  async function transcribeAudioBlob(fileOrBlob, filename = "voice-note.webm") {
-    setStatus("Transcribing voice note...");
+  async function transcribeAudioBlob(fileOrBlob, filename, targetTextarea, statusEl) {
+    statusEl.textContent = "Transcribing voice note...";
     const formData = new FormData();
     formData.append("file", fileOrBlob, filename);
     formData.append("language", state.language);
@@ -190,30 +257,31 @@
       if (!resp.ok) throw new Error("Audio transcription failed.");
       const data = await resp.json();
       if (data.transcript) {
-        els.chatInput.value = els.chatInput.value
-          ? `${els.chatInput.value} ${data.transcript}`
+        targetTextarea.value = targetTextarea.value
+          ? `${targetTextarea.value} ${data.transcript}`
           : data.transcript;
-        els.chatInput.focus();
+        targetTextarea.focus();
       }
-      setStatus("Voice note transcribed into input box.");
+      statusEl.textContent = "Voice note transcribed.";
     } catch (err) {
-      setStatus(err.message);
+      statusEl.textContent = err.message;
     } finally {
+      els.intakeAudioInput.value = "";
       els.audioInput.value = "";
     }
   }
 
-  async function toggleVoiceRecording() {
+  async function toggleVoiceRecording(btn, targetTextarea, statusEl) {
     if (state.isRecording && state.mediaRecorder) {
       state.mediaRecorder.stop();
       state.isRecording = false;
-      els.recordVoiceBtn.setAttribute("aria-pressed", "false");
-      els.recordVoiceBtn.textContent = "Record Voice";
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "Record Voice";
       return;
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus("Microphone recording is not supported in this browser; use Upload Audio instead.");
+      statusEl.textContent = "Microphone not supported; use Upload Audio instead.";
       return;
     }
 
@@ -230,16 +298,16 @@
       recorder.addEventListener("stop", async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(state.audioChunks, { type: "audio/webm" });
-        await transcribeAudioBlob(blob, "mic-recording.webm");
+        await transcribeAudioBlob(blob, "mic-recording.webm", targetTextarea, statusEl);
       });
 
       recorder.start();
       state.isRecording = true;
-      els.recordVoiceBtn.setAttribute("aria-pressed", "true");
-      els.recordVoiceBtn.textContent = "Stop Recording";
-      setStatus("Recording voice... click Stop Recording when done.");
+      btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "Stop Recording";
+      statusEl.textContent = "Recording voice... click Stop Recording when done.";
     } catch {
-      setStatus("Microphone access denied or unavailable.");
+      statusEl.textContent = "Microphone access denied or unavailable.";
     }
   }
 
@@ -287,7 +355,7 @@
 
     els.triageBanner.className = `triage-banner tier-${level}`;
     const levelLabels = {
-      LOW: "LOW URGENCY — Self-Care at Home",
+      LOW: "LOW URGENCY — Safe Home Remedies & OTC",
       MID: "MODERATE URGENCY — Clinic Visit Within 24 Hours",
       HIGH: "HIGH URGENCY — Immediate Emergency Care",
     };
@@ -305,7 +373,6 @@
       els.actionsList.appendChild(li);
     }
 
-    // Strict UI enforcement: OTC suggestions only shown for LOW triage
     els.otcGrid.replaceChildren();
     if (level === "LOW" && Array.isArray(report.otc_suggestions) && report.otc_suggestions.length > 0) {
       els.otcSection.hidden = false;
@@ -343,55 +410,17 @@
     announce(`Triage assessment complete. Urgency level: ${level}.`);
   }
 
-  async function copyClinicalSummary() {
-    if (!state.lastReport) return;
-    const r = state.lastReport;
-    const lines = [
-      `SwasthyaSetu Clinical Summary (${new Date().toLocaleString()})`,
-      `Triage Level: ${r.triage_level}`,
-      `Visual Category: ${r.visual_category}`,
-      `Summary: ${r.summary}`,
-      "",
-      "Immediate First-Aid Steps:",
-      ...r.immediate_actions.map((s, i) => `${i + 1}. ${s}`),
-      "",
-      "Escalation Triggers:",
-      ...r.escalation_triggers.map((t) => `- ${t}`),
-      "",
-      r.disclaimer,
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setStatus("Clinical summary copied to clipboard.");
-      announce("Clinical summary copied to clipboard.");
-    } catch {
-      setStatus("Could not copy automatically; use Print Summary instead.");
-    }
-  }
-
-  async function handleChatSubmit(event) {
-    event.preventDefault();
+  async function sendChatMessage(message) {
     if (state.busy) return;
-
-    const message = els.chatInput.value.trim();
-    if (!message) {
-      els.chatInput.setAttribute("aria-invalid", "true");
-      setStatus("Please enter a symptom description or answer before sending.");
-      els.chatInput.focus();
-      return;
-    }
-    els.chatInput.removeAttribute("aria-invalid");
-
     if (!state.sessionId) {
       await startNewSession();
     }
 
     state.busy = true;
     els.sendBtn.disabled = true;
-    els.quickChips.hidden = true;
-    setStatus("Processing clinical intake...");
+    els.intakeContinueBtn.disabled = true;
+    els.formStatus.textContent = "Analyzing and narrowing symptoms...";
     appendMessage("user", message);
-    els.chatInput.value = "";
 
     try {
       const resp = await fetch("/api/v1/chat/turn", {
@@ -414,48 +443,380 @@
 
       if (data.intake_complete && data.final_report) {
         renderReport(data.final_report, data.triage_result);
-        setStatus("Triage assessment complete.");
+        els.formStatus.textContent = "Assessment and remedies ready.";
       } else {
-        setStatus("Please answer the follow-up question above.");
+        els.formStatus.textContent = "Answer the follow-up above to pinpoint the cause.";
       }
     } catch (err) {
-      setStatus(err.message);
+      els.formStatus.textContent = err.message;
     } finally {
       state.busy = false;
       els.sendBtn.disabled = false;
+      els.intakeContinueBtn.disabled = false;
+    }
+  }
+
+  async function handleSection1Submit(event) {
+    event.preventDefault();
+    const desc = els.intakeDescription.value.trim();
+    if (!state.imageUri && !desc) {
+      els.intakeStatus.textContent = "Please upload a symptom photo or enter a description to continue.";
+      els.intakeDescription.setAttribute("aria-invalid", "true");
+      els.intakeDescription.focus();
+      return;
+    }
+    els.intakeDescription.removeAttribute("aria-invalid");
+
+    const parts = [];
+    parts.push(desc || "Please inspect the uploaded symptom photo and help identify the issue.");
+    const durVal = els.intakeDuration.value.trim();
+    if (durVal) {
+      parts.push(`Duration: ${durVal} ${els.intakeDurationUnit.value}.`);
+    }
+    const sevVal = els.intakeSeverity.value;
+    if (sevVal) {
+      parts.push(`Pain/severity: ${sevVal}/10.`);
+    }
+
+    els.chatLog.replaceChildren();
+    resetReportPanel();
+    switchSection("assessment");
+    await sendChatMessage(parts.join(" "));
+    els.chatInput.focus();
+  }
+
+  async function handleSection2Submit(event) {
+    event.preventDefault();
+    const message = els.chatInput.value.trim();
+    if (!message) {
+      els.chatInput.setAttribute("aria-invalid", "true");
+      els.formStatus.textContent = "Please enter a reply before sending.";
       els.chatInput.focus();
+      return;
+    }
+    els.chatInput.removeAttribute("aria-invalid");
+    els.chatInput.value = "";
+    await sendChatMessage(message);
+    els.chatInput.focus();
+  }
+
+  async function copyClinicalSummary() {
+    if (!state.lastReport) return;
+    const r = state.lastReport;
+    const lines = [
+      `SwasthyaSetu Clinical Summary (${new Date().toLocaleString()})`,
+      `Triage Level: ${r.triage_level}`,
+      `Visual Category: ${r.visual_category}`,
+      `Summary: ${r.summary}`,
+      "",
+      "Tested Home Remedies & First-Aid Steps:",
+      ...r.immediate_actions.map((s, i) => `${i + 1}. ${s}`),
+      "",
+      "Escalation Triggers:",
+      ...r.escalation_triggers.map((t) => `- ${t}`),
+      "",
+      r.disclaimer,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      els.formStatus.textContent = "Clinical summary copied to clipboard.";
+    } catch {
+      els.formStatus.textContent = "Could not copy automatically; use Print Summary instead.";
+    }
+  }
+
+  // --- SECTION 3: MONITORING (DOCUMENTS & REMINDERS) ---
+
+  async function loadMedicationPresets() {
+    try {
+      const resp = await fetch("/api/v1/monitoring/medications/presets");
+      if (!resp.ok) return;
+      const presets = await resp.json();
+      for (const med of presets) {
+        const opt = document.createElement("option");
+        opt.value = med.name;
+        opt.dataset.dose = med.default_dose;
+        opt.textContent = `${med.name} (${med.default_dose})`;
+        els.remMedPreset.appendChild(opt);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function loadDocuments() {
+    try {
+      const resp = await fetch("/api/v1/monitoring/documents");
+      if (!resp.ok) return;
+      const docs = await resp.json();
+      els.docsCountPill.textContent = `${docs.length} Stored`;
+      els.docsList.replaceChildren();
+
+      if (docs.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "status-note";
+        empty.textContent = "No medical documents stored yet.";
+        els.docsList.appendChild(empty);
+        return;
+      }
+
+      for (const doc of docs) {
+        const card = document.createElement("article");
+        card.className = "item-card";
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        if (doc.content_type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = doc.file_url;
+          img.alt = doc.title;
+          img.className = "item-thumb";
+          meta.appendChild(img);
+        }
+
+        const textWrap = document.createElement("div");
+        const title = document.createElement("p");
+        title.className = "item-title";
+        title.textContent = doc.title;
+        const sub = document.createElement("p");
+        sub.className = "item-sub";
+        sub.textContent = `${doc.category.replaceAll("_", " ")} • ${Math.max(1, Math.round(doc.size_bytes / 1024))} KB`;
+        textWrap.append(title, sub);
+        meta.appendChild(textWrap);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+        const viewLink = document.createElement("a");
+        viewLink.href = doc.file_url;
+        viewLink.target = "_blank";
+        viewLink.rel = "noopener";
+        viewLink.className = "btn btn-secondary";
+        viewLink.textContent = "Open";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-secondary";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          await fetch(`/api/v1/monitoring/documents/${doc.id}`, { method: "DELETE" });
+          loadDocuments();
+        });
+
+        actions.append(viewLink, delBtn);
+        card.append(meta, actions);
+        els.docsList.appendChild(card);
+      }
+    } catch {
+      els.docStatus.textContent = "Could not load stored documents.";
+    }
+  }
+
+  async function handleDocUpload(event) {
+    event.preventDefault();
+    const file = state.docFile;
+    if (!file) {
+      els.docStatus.textContent = "Choose a PDF/image or take a photo first.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("title", els.docTitle.value.trim() || file.name);
+    formData.append("category", els.docCategory.value);
+
+    els.docStatus.textContent = "Saving medical document...";
+    try {
+      const resp = await fetch("/api/v1/monitoring/documents", {
+        method: "POST",
+        body: formData,
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.detail || "Document upload failed.");
+      }
+      state.docFile = null;
+      els.docTitle.value = "";
+      els.docFileInput.value = "";
+      els.docCameraInput.value = "";
+      els.docStatus.textContent = "Document saved to vault.";
+      loadDocuments();
+    } catch (err) {
+      els.docStatus.textContent = err.message;
+    }
+  }
+
+  function playAlarmChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [0, 0.25].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = offset === 0 ? 660 : 880;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.22);
+      });
+    } catch {
+      // AudioContext may require prior user gesture
+    }
+  }
+
+  function checkDueReminders() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const currentHHMM = `${hh}:${mm}`;
+    if (state.triggeredMinuteKey === currentHHMM) return;
+
+    const due = state.reminders.filter((r) => r.enabled && r.timing === currentHHMM);
+    if (due.length > 0) {
+      state.triggeredMinuteKey = currentHHMM;
+      const summary = due.map((r) => `${r.medication_name} (${r.dose})`).join(", ");
+      els.alarmBannerText.textContent = `Medicine Reminder (${currentHHMM}): Time to take ${summary}`;
+      els.alarmBanner.hidden = false;
+      playAlarmChime();
+      announce(`Medicine reminder alarm: ${summary}`);
+    }
+  }
+
+  async function loadReminders() {
+    try {
+      const resp = await fetch("/api/v1/monitoring/reminders");
+      if (!resp.ok) return;
+      const reminders = await resp.json();
+      state.reminders = reminders;
+      const activeCount = reminders.filter((r) => r.enabled).length;
+      els.remindersCountPill.textContent = `${activeCount} Active`;
+      els.remindersList.replaceChildren();
+
+      if (reminders.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "status-note";
+        empty.textContent = "No medicine reminders set yet.";
+        els.remindersList.appendChild(empty);
+        return;
+      }
+
+      for (const rem of reminders) {
+        const card = document.createElement("article");
+        card.className = rem.enabled ? "item-card" : "item-card reminder-paused";
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        if (rem.image_uri) {
+          const base = rem.image_uri.split(/[\\/]/).pop();
+          const img = document.createElement("img");
+          img.src = `/api/v1/uploads/${encodeURIComponent(base)}`;
+          img.alt = rem.medication_name;
+          img.className = "item-thumb";
+          meta.appendChild(img);
+        }
+
+        const textWrap = document.createElement("div");
+        const title = document.createElement("p");
+        title.className = "item-title";
+        title.textContent = `${rem.timing} • ${rem.medication_name} (${rem.dose})`;
+        const sub = document.createElement("p");
+        sub.className = "item-sub";
+        sub.textContent = rem.description
+          ? `${rem.frequency} — ${rem.description}`
+          : rem.frequency;
+        textWrap.append(title, sub);
+        meta.appendChild(textWrap);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn btn-secondary";
+        toggleBtn.textContent = rem.enabled ? "Pause" : "Enable";
+        toggleBtn.addEventListener("click", async () => {
+          await fetch(`/api/v1/monitoring/reminders/${rem.id}/toggle`, { method: "POST" });
+          loadReminders();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-secondary";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          await fetch(`/api/v1/monitoring/reminders/${rem.id}`, { method: "DELETE" });
+          loadReminders();
+        });
+
+        actions.append(toggleBtn, delBtn);
+        card.append(meta, actions);
+        els.remindersList.appendChild(card);
+      }
+    } catch {
+      els.remStatus.textContent = "Could not load reminders.";
+    }
+  }
+
+  async function handleReminderSubmit(event) {
+    event.preventDefault();
+    const name = els.remMedName.value.trim();
+    const dose = els.remDose.value.trim();
+    const timing = els.remTiming.value;
+    if (!name || !dose || !timing) {
+      els.remStatus.textContent = "Medication name, dose, and alarm time are required.";
+      return;
+    }
+
+    els.remStatus.textContent = "Saving reminder alarm...";
+    try {
+      const resp = await fetch("/api/v1/monitoring/reminders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          medication_name: name,
+          dose,
+          timing,
+          frequency: els.remFrequency.value,
+          description: els.remDescription.value.trim(),
+          image_uri: state.remImageUri,
+        }),
+      });
+      if (!resp.ok) throw new Error("Failed to save reminder.");
+      els.remMedPreset.value = "";
+      els.remMedName.value = "";
+      els.remDose.value = "";
+      els.remDescription.value = "";
+      state.remImageUri = null;
+      els.remImageInput.value = "";
+      els.remImageName.textContent = "";
+      els.remStatus.textContent = `Alarm set for ${timing}.`;
+      loadReminders();
+    } catch (err) {
+      els.remStatus.textContent = err.message;
     }
   }
 
   // Event bindings
+  for (const tab of els.navTabs) {
+    tab.addEventListener("click", () => switchSection(tab.dataset.section));
+  }
+  els.backToIntakeBtn.addEventListener("click", () => switchSection("intake"));
+  els.gotoMonitoringBtn.addEventListener("click", () => switchSection("monitoring"));
+  els.dismissAlarmBtn.addEventListener("click", () => {
+    els.alarmBanner.hidden = true;
+  });
+
   els.langSelect.addEventListener("change", () => {
     state.language = els.langSelect.value;
-    setStatus(`Language switched to ${els.langSelect.selectedOptions[0].textContent}.`);
   });
-
   els.newSessionBtn.addEventListener("click", startNewSession);
   els.removeImageBtn.addEventListener("click", clearImage);
-  els.recordVoiceBtn.addEventListener("click", toggleVoiceRecording);
-  els.copySummaryBtn.addEventListener("click", copyClinicalSummary);
-  els.printSummaryBtn.addEventListener("click", () => window.print());
 
-  for (const chip of els.chipButtons) {
-    chip.addEventListener("click", () => {
-      els.chatInput.value = chip.dataset.prompt || "";
-      els.chatInput.focus();
-      setStatus("Symptom starter added — you can edit or press Send.");
-    });
-  }
-
-  els.imageInput.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (file) uploadImageFile(file);
-  });
-
-  els.audioInput.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (file) transcribeAudioBlob(file, file.name);
-  });
+  els.imageInput.addEventListener("change", (e) => uploadImageFile(e.target.files?.[0]));
+  els.cameraInput.addEventListener("change", (e) => uploadImageFile(e.target.files?.[0]));
 
   els.dropzone.addEventListener("dragover", (e) => {
     e.preventDefault();
@@ -467,17 +828,34 @@
   els.dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
     els.dropzone.classList.remove("drag-active");
-    const file = e.dataTransfer?.files?.[0];
-    if (file) uploadImageFile(file);
+    uploadImageFile(e.dataTransfer?.files?.[0]);
   });
 
-  els.chatInput.addEventListener("input", () => {
-    if (els.chatInput.value.trim()) {
-      els.chatInput.removeAttribute("aria-invalid");
-    }
+  for (const chip of els.chipButtons) {
+    chip.addEventListener("click", () => {
+      els.intakeDescription.value = chip.dataset.prompt || "";
+      els.intakeDescription.focus();
+    });
+  }
+
+  els.intakeRecordBtn.addEventListener("click", () =>
+    toggleVoiceRecording(els.intakeRecordBtn, els.intakeDescription, els.intakeStatus)
+  );
+  els.intakeAudioInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (file) transcribeAudioBlob(file, file.name, els.intakeDescription, els.intakeStatus);
   });
 
-  // IME-safe Enter to submit (Shift+Enter for newline)
+  els.recordVoiceBtn.addEventListener("click", () =>
+    toggleVoiceRecording(els.recordVoiceBtn, els.chatInput, els.formStatus)
+  );
+  els.audioInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (file) transcribeAudioBlob(file, file.name, els.chatInput, els.formStatus);
+  });
+
+  els.intakeForm.addEventListener("submit", handleSection1Submit);
+  els.chatForm.addEventListener("submit", handleSection2Submit);
   els.chatInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -485,7 +863,46 @@
     }
   });
 
-  els.chatForm.addEventListener("submit", handleChatSubmit);
+  els.copySummaryBtn.addEventListener("click", copyClinicalSummary);
+  els.printSummaryBtn.addEventListener("click", () => window.print());
+
+  // Monitoring listeners
+  els.docFileInput.addEventListener("change", (e) => {
+    state.docFile = e.target.files?.[0] || null;
+    if (state.docFile) els.docStatus.textContent = `Selected: ${state.docFile.name}`;
+  });
+  els.docCameraInput.addEventListener("change", (e) => {
+    state.docFile = e.target.files?.[0] || null;
+    if (state.docFile) els.docStatus.textContent = `Captured photo: ${state.docFile.name}`;
+  });
+  els.docUploadForm.addEventListener("submit", handleDocUpload);
+
+  els.remMedPreset.addEventListener("change", () => {
+    const selected = els.remMedPreset.selectedOptions[0];
+    if (selected && selected.value) {
+      els.remMedName.value = selected.value;
+      els.remDose.value = selected.dataset.dose || "";
+    }
+  });
+
+  els.remImageInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file);
+    els.remImageName.textContent = "Uploading photo...";
+    try {
+      const resp = await fetch("/api/v1/upload/image", { method: "POST", body: formData });
+      if (!resp.ok) throw new Error("Upload failed.");
+      const data = await resp.json();
+      state.remImageUri = data.image_uri;
+      els.remImageName.textContent = file.name;
+    } catch {
+      els.remImageName.textContent = "Photo upload failed.";
+    }
+  });
+
+  els.reminderForm.addEventListener("submit", handleReminderSubmit);
 
   async function refreshEngineStatus() {
     try {
@@ -505,5 +922,8 @@
   }
 
   refreshEngineStatus();
+  loadMedicationPresets();
+  loadReminders();
+  setInterval(checkDueReminders, 20000);
   startNewSession();
 })();
