@@ -23,7 +23,7 @@
           height="44"
         >
         <div>
-          <h1 class="brand-title">SwasthyaSetu</h1>
+          <h1 class="brand-title" data-i18n="brand.title">SwasthyaSetu</h1>
           <p class="brand-subtitle" data-i18n="brand.subtitle">Bridging Voices to Safe First Aid</p>
         </div>
       </div>
@@ -74,7 +74,7 @@
 
   <div id="alarm-banner" class="alarm-banner" role="alert" hidden>
     <span id="alarm-banner-text"></span>
-    <button type="button" id="dismiss-alarm-btn" class="btn btn-secondary">Dismiss</button>
+    <button type="button" id="dismiss-alarm-btn" class="btn btn-secondary" data-i18n="s3.dismiss">Dismiss</button>
   </div>
 
   <main id="main-content" tabindex="-1">
@@ -159,6 +159,7 @@
                   class="text-input"
                   min="0"
                   step="0.5"
+                  data-i18n-placeholder="s1.durationPh"
                   placeholder="e.g. 6"
                 >
                 <select id="intake-duration-unit" class="select-input" aria-label="Duration unit">
@@ -172,16 +173,16 @@
               <label for="intake-severity" data-i18n="s1.severityLabel">Severity / Pain 1–10 (Optional)</label>
               <select id="intake-severity" class="select-input">
                 <option value="" data-i18n="s1.notSpecified">Not specified</option>
-                <option value="1">1 — Very mild</option>
-                <option value="2">2 — Mild</option>
-                <option value="3">3 — Mild discomfort</option>
-                <option value="4">4 — Moderate-mild</option>
-                <option value="5">5 — Moderate</option>
-                <option value="6">6 — Moderate-strong</option>
-                <option value="7">7 — Strong</option>
-                <option value="8">8 — Severe</option>
-                <option value="9">9 — Very severe</option>
-                <option value="10">10 — Worst imaginable</option>
+                <option value="1" data-i18n="s1.sev1">1 — Very mild</option>
+                <option value="2" data-i18n="s1.sev2">2 — Mild</option>
+                <option value="3" data-i18n="s1.sev3">3 — Mild discomfort</option>
+                <option value="4" data-i18n="s1.sev4">4 — Moderate-mild</option>
+                <option value="5" data-i18n="s1.sev5">5 — Moderate</option>
+                <option value="6" data-i18n="s1.sev6">6 — Moderate-strong</option>
+                <option value="7" data-i18n="s1.sev7">7 — Strong</option>
+                <option value="8" data-i18n="s1.sev8">8 — Severe</option>
+                <option value="9" data-i18n="s1.sev9">9 — Very severe</option>
+                <option value="10" data-i18n="s1.sev10">10 — Worst imaginable</option>
               </select>
             </div>
           </div>
@@ -249,7 +250,7 @@
       <section class="panel" aria-labelledby="triage-heading">
         <div class="panel-header">
           <h2 id="triage-heading" class="panel-title" data-i18n="s2.planHeading">Triage, Remedies &amp; Safe OTC</h2>
-          <span id="triage-state-label" class="turn-pill">Narrowing Cause</span>
+          <span id="triage-state-label" class="turn-pill" data-i18n="s2.narrowing">Narrowing Cause</span>
         </div>
 
         <div id="report-empty" class="empty-checklist">

@@ -111,6 +111,10 @@
     srStatus: document.getElementById("sr-status"),
   };
 
+  function t(key) {
+    return window.SwasthyaSetuI18n ? window.SwasthyaSetuI18n.t(key) : key;
+  }
+
   function announce(text) {
     els.srStatus.textContent = text;
   }
@@ -153,7 +157,7 @@
 
     const label = document.createElement("span");
     label.className = "chat-role";
-    label.textContent = role === "user" ? "You" : "Clinical Assistant";
+    label.textContent = role === "user" ? t("s2.chatYou") : t("s2.chatAssistant");
 
     const body = document.createElement("div");
     body.textContent = text;
@@ -200,7 +204,7 @@
     els.intakeDuration.value = "";
     els.intakeSeverity.value = "";
     els.chatLog.replaceChildren();
-    els.intakeStatus.textContent = "Provide a photo, a description, or both to continue.";
+    els.intakeStatus.textContent = t("s1.statusDefault");
     switchSection("intake");
 
     try {
@@ -237,8 +241,8 @@
       els.imagePreviewThumb.src = URL.createObjectURL(file);
       els.imagePreviewName.textContent = file.name;
       els.imagePreviewRow.hidden = false;
-      els.intakeStatus.textContent = "Symptom photo attached.";
-      announce("Symptom photo attached.");
+      els.intakeStatus.textContent = t("s1.statusPhotoAttached");
+      announce(t("s1.statusPhotoAttached"));
     } catch (err) {
       els.intakeStatus.textContent = err.message;
     }
@@ -276,8 +280,9 @@
     if (state.isRecording && state.mediaRecorder) {
       state.mediaRecorder.stop();
       state.isRecording = false;
+      els.recordVoiceBtn.setAttribute("aria-pressed", "false");
       btn.setAttribute("aria-pressed", "false");
-      btn.textContent = "Record Voice";
+      btn.textContent = t("s1.recordVoice");
       return;
     }
 
@@ -305,7 +310,7 @@
       recorder.start();
       state.isRecording = true;
       btn.setAttribute("aria-pressed", "true");
-      btn.textContent = "Stop Recording";
+      btn.textContent = t("s1.stopVoice");
       statusEl.textContent = "Recording voice... click Stop Recording when done.";
     } catch {
       statusEl.textContent = "Microphone access denied or unavailable.";
@@ -356,9 +361,9 @@
 
     els.triageBanner.className = `triage-banner tier-${level}`;
     const levelLabels = {
-      LOW: "LOW URGENCY — Safe Home Remedies & OTC",
-      MID: "MODERATE URGENCY — Clinic Visit Within 24 Hours",
-      HIGH: "HIGH URGENCY — Immediate Emergency Care",
+      LOW: t("s2.triageLow"),
+      MID: t("s2.triageMid"),
+      HIGH: t("s2.triageHigh"),
     };
     els.triageBadge.textContent = levelLabels[level] || level;
     els.categoryTag.textContent = report.visual_category.replaceAll("_", " ");
@@ -385,13 +390,13 @@
         title.textContent = otc.ingredient;
 
         const useCase = document.createElement("p");
-        useCase.textContent = `Use: ${otc.use_case}`;
+        useCase.textContent = `${t("s2.otcUse")}: ${otc.use_case}`;
 
         const guidance = document.createElement("p");
-        guidance.textContent = `Guidance: ${otc.guidance}`;
+        guidance.textContent = `${t("s2.otcGuidance")}: ${otc.guidance}`;
 
         const contra = document.createElement("p");
-        contra.textContent = `Caution: ${otc.contraindication_notes}`;
+        contra.textContent = `${t("s2.otcCaution")}: ${otc.contraindication_notes}`;
 
         card.append(title, useCase, guidance, contra);
         els.otcGrid.appendChild(card);
@@ -461,7 +466,7 @@
     event.preventDefault();
     const desc = els.intakeDescription.value.trim();
     if (!state.imageUri && !desc) {
-      els.intakeStatus.textContent = "Please upload a symptom photo or enter a description to continue.";
+      els.intakeStatus.textContent = t("s1.statusErrRequired");
       els.intakeDescription.setAttribute("aria-invalid", "true");
       els.intakeDescription.focus();
       return;
@@ -558,7 +563,7 @@
       if (docs.length === 0) {
         const empty = document.createElement("p");
         empty.className = "status-note";
-        empty.textContent = "No medical documents stored yet.";
+        empty.textContent = t("s3.docsEmpty");
         els.docsList.appendChild(empty);
         return;
       }
@@ -594,12 +599,12 @@
         viewLink.target = "_blank";
         viewLink.rel = "noopener";
         viewLink.className = "btn btn-secondary";
-        viewLink.textContent = "Open";
+        viewLink.textContent = t("s3.open");
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-secondary";
-        delBtn.textContent = "Delete";
+        delBtn.textContent = t("s3.delete");
         delBtn.addEventListener("click", async () => {
           await fetch(`/api/v1/monitoring/documents/${doc.id}`, { method: "DELETE" });
           loadDocuments();
@@ -701,7 +706,7 @@
       if (reminders.length === 0) {
         const empty = document.createElement("p");
         empty.className = "status-note";
-        empty.textContent = "No medicine reminders set yet.";
+        empty.textContent = t("s3.remEmpty");
         els.remindersList.appendChild(empty);
         return;
       }
@@ -739,7 +744,7 @@
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
         toggleBtn.className = "btn btn-secondary";
-        toggleBtn.textContent = rem.enabled ? "Pause" : "Enable";
+        toggleBtn.textContent = rem.enabled ? t("s3.pause") : t("s3.enable");
         toggleBtn.addEventListener("click", async () => {
           await fetch(`/api/v1/monitoring/reminders/${rem.id}/toggle`, { method: "POST" });
           loadReminders();
@@ -748,7 +753,7 @@
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-secondary";
-        delBtn.textContent = "Delete";
+        delBtn.textContent = t("s3.delete");
         delBtn.addEventListener("click", async () => {
           await fetch(`/api/v1/monitoring/reminders/${rem.id}`, { method: "DELETE" });
           loadReminders();
@@ -816,6 +821,11 @@
     if (window.SwasthyaSetuI18n) {
       window.SwasthyaSetuI18n.apply(state.language);
     }
+    if (state.lastReport) {
+      renderReport(state.lastReport, state.lastTriage);
+    }
+    loadDocuments();
+    loadReminders();
   });
   els.newSessionBtn.addEventListener("click", startNewSession);
   els.removeImageBtn.addEventListener("click", clearImage);
