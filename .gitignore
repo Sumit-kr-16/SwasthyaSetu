@@ -22,6 +22,7 @@ models/
 # Uploads & Temp
 tmp/
 uploads/
+data/
 *.log
 
 # OS & Editors

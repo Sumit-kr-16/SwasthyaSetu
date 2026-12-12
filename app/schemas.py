@@ -200,3 +200,35 @@ class ChatTurnResponse(BaseModel):
     triage_result: Optional[TriageResult] = None
     final_report: Optional[FinalReport] = None
 
+
+class MedicalDocumentRecord(BaseModel):
+    """Stored medical document metadata in the Monitoring Vault."""
+
+    id: str
+    title: str
+    category: str = "general"
+    filename: str
+    content_type: str
+    size_bytes: int
+    file_url: str
+    uploaded_at: str
+
+
+class MedicineReminderCreate(BaseModel):
+    """Payload to create a medication reminder alarm."""
+
+    medication_name: str = Field(..., min_length=1)
+    dose: str = Field(..., min_length=1)
+    timing: str = Field(..., pattern=r"^\d{2}:\d{2}$")
+    frequency: str = Field(default="Once daily", min_length=1)
+    description: str = ""
+    image_uri: Optional[str] = None
+
+
+class MedicineReminderRecord(MedicineReminderCreate):
+    """Persisted medication reminder alarm."""
+
+    id: str
+    enabled: bool = True
+    created_at: str
+

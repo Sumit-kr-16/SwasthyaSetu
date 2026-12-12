@@ -17,16 +17,39 @@ from app.schemas import (
     ChatTurnResponse,
     ClinicalIntakePayload,
     FinalReport,
+    MedicalDocumentRecord,
+    MedicineReminderCreate,
+    MedicineReminderRecord,
     SupportedLanguage,
     TriageResult,
     VisionScoreResult,
 )
+from app.services.monitoring_store import monitoring_store
 from app.services.orchestrator import orchestrator
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 UI_STATIC_DIR = BASE_DIR / "ui" / "static"
 UPLOAD_DIR = BASE_DIR / "tmp" / "uploads"
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_DOC_MIME_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/pdf",
+}
+
+PREDEFINED_MEDICATIONS: list[dict[str, str]] = [
+    {"name": "Paracetamol (Acetaminophen)", "default_dose": "500 mg tablet"},
+    {"name": "Cetirizine", "default_dose": "10 mg tablet"},
+    {"name": "Loratadine", "default_dose": "10 mg tablet"},
+    {"name": "Ibuprofen", "default_dose": "200 mg tablet"},
+    {"name": "Oral Rehydration Salts (ORS)", "default_dose": "1 sachet in 1 L water"},
+    {"name": "Hydrocortisone 1% Cream", "default_dose": "Thin film topically"},
+    {"name": "Sterile Saline Wound Wash (0.9%)", "default_dose": "Gentle rinse"},
+    {"name": "Plain White Petrolatum", "default_dose": "Thin protective layer"},
+    {"name": "Pantoprazole", "default_dose": "40 mg tablet"},
+    {"name": "Multivitamin Supplement", "default_dose": "1 tablet"},
+]
 
 app = FastAPI(
     title="SwasthyaSetu API",
@@ -175,3 +198,108 @@ async def transcribe_audio(
         language=language,
     )
     return TranscribeResponse(transcript=transcript, language=language)
+
+
+@app.get("/api/v1/uploads/{filename}", include_in_schema=False)
+def serve_uploaded_image(filename: str) -> FileResponse:
+    """Serve an uploaded temporary image safely by basename."""
+    safe_name = Path(filename).name
+    target = UPLOAD_DIR / safe_name
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Uploaded file not found.")
+    return FileResponse(path=str(target))
+
+
+@app.get("/api/v1/monitoring/medications/presets")
+def list_medication_presets() -> list[dict[str, str]]:
+    """Return predefined common OTC/everyday medication names and doses."""
+    return PREDEFINED_MEDICATIONS
+
+
+@app.get("/api/v1/monitoring/documents", response_model=list[MedicalDocumentRecord])
+def list_medical_documents() -> list[MedicalDocumentRecord]:
+    """List all stored medical documents."""
+    return monitoring_store.list_documents()
+
+
+@app.post("/api/v1/monitoring/documents", response_model=MedicalDocumentRecord)
+async def upload_medical_document(
+    file: UploadFile = File(...),
+    title: str = Form(""),
+    category: str = Form("general"),
+) -> MedicalDocumentRecord:
+    """Upload a medical report, prescription, or camera photo into the vault."""
+    if file.content_type not in ALLOWED_DOC_MIME_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported document type '{file.content_type}'. Allowed: PDF, JPEG, PNG, WEBP.",
+        )
+    content = await file.read()
+    settings = get_settings()
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded document is empty.")
+    if len(content) > settings.max_upload_bytes * 2:
+        raise HTTPException(status_code=413, detail="Document exceeds 10 MB limit.")
+    return monitoring_store.save_document(
+        title=title,
+        category=category,
+        filename=file.filename or "document.bin",
+        content_type=file.content_type,
+        content=content,
+    )
+
+
+@app.get("/api/v1/monitoring/documents/{doc_id}/file")
+def download_medical_document(doc_id: str) -> FileResponse:
+    """Serve a stored medical document file."""
+    found = monitoring_store.get_document_path(doc_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    doc, path = found
+    return FileResponse(
+        path=str(path),
+        media_type=doc.content_type,
+        filename=doc.filename,
+    )
+
+
+@app.delete("/api/v1/monitoring/documents/{doc_id}")
+def delete_medical_document(doc_id: str) -> dict[str, bool]:
+    """Delete a stored medical document."""
+    if not monitoring_store.delete_document(doc_id):
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return {"deleted": True}
+
+
+@app.get("/api/v1/monitoring/reminders", response_model=list[MedicineReminderRecord])
+def list_medicine_reminders() -> list[MedicineReminderRecord]:
+    """List all medication reminder alarms."""
+    return monitoring_store.list_reminders()
+
+
+@app.post("/api/v1/monitoring/reminders", response_model=MedicineReminderRecord)
+def create_medicine_reminder(
+    payload: MedicineReminderCreate,
+) -> MedicineReminderRecord:
+    """Create a new medication reminder alarm."""
+    return monitoring_store.create_reminder(payload)
+
+
+@app.post(
+    "/api/v1/monitoring/reminders/{reminder_id}/toggle",
+    response_model=MedicineReminderRecord,
+)
+def toggle_medicine_reminder(reminder_id: str) -> MedicineReminderRecord:
+    """Enable or disable a medication reminder alarm."""
+    updated = monitoring_store.toggle_reminder(reminder_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Reminder not found.")
+    return updated
+
+
+@app.delete("/api/v1/monitoring/reminders/{reminder_id}")
+def delete_medicine_reminder(reminder_id: str) -> dict[str, bool]:
+    """Delete a medication reminder alarm."""
+    if not monitoring_store.delete_reminder(reminder_id):
+        raise HTTPException(status_code=404, detail="Reminder not found.")
+    return {"deleted": True}
