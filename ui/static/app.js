@@ -21,7 +21,6 @@
   };
 
   const els = {
-    engineStatusPill: document.getElementById("engine-status-pill"),
     langSelect: document.getElementById("language-select"),
     newSessionBtn: document.getElementById("new-session-btn"),
     navTabs: Array.from(document.querySelectorAll(".nav-tab")),
@@ -918,27 +917,9 @@
 
   els.reminderForm.addEventListener("submit", handleReminderSubmit);
 
-  async function refreshEngineStatus() {
-    try {
-      const resp = await fetch("/health");
-      if (!resp.ok) return;
-      const data = await resp.json();
-      const eng = data.engines || {};
-      const active = [];
-      if (eng.gemini_vlm) active.push("VLM");
-      if (eng.medsiglip_vision) active.push("Vision");
-      if (eng.sarvam_nlp) active.push("NLP");
-      els.engineStatusPill.textContent =
-        active.length > 0 ? `Live: ${active.join(" + ")}` : "Offline Fallback Mode";
-    } catch {
-      els.engineStatusPill.textContent = "Backend Unreachable";
-    }
-  }
-
   if (window.SwasthyaSetuI18n) {
     window.SwasthyaSetuI18n.apply(els.langSelect.value);
   }
-  refreshEngineStatus();
   loadMedicationPresets();
   loadReminders();
   setInterval(checkDueReminders, 20000);
