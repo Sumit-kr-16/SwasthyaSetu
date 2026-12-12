@@ -813,6 +813,9 @@
 
   els.langSelect.addEventListener("change", () => {
     state.language = els.langSelect.value;
+    if (window.SwasthyaSetuI18n) {
+      window.SwasthyaSetuI18n.apply(state.language);
+    }
   });
   els.newSessionBtn.addEventListener("click", startNewSession);
   els.removeImageBtn.addEventListener("click", clearImage);
@@ -922,6 +925,9 @@
     }
   }
 
+  if (window.SwasthyaSetuI18n) {
+    window.SwasthyaSetuI18n.apply(els.langSelect.value);
+  }
   refreshEngineStatus();
   loadMedicationPresets();
   loadReminders();

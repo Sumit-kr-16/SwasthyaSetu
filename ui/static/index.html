@@ -6,6 +6,7 @@
   <title>SwasthyaSetu | Multilingual AI First-Aid &amp; Triage Companion</title>
   <link rel="icon" href="/logo.png" type="image/png">
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/i18n.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -23,14 +24,14 @@
         >
         <div>
           <h1 class="brand-title">SwasthyaSetu</h1>
-          <p class="brand-subtitle">Bridging Voices to Safe First Aid</p>
+          <p class="brand-subtitle" data-i18n="brand.subtitle">Bridging Voices to Safe First Aid</p>
         </div>
       </div>
 
       <div class="header-controls">
         <span id="engine-status-pill" class="turn-pill" title="Active AI engine status">Checking engines...</span>
         <div class="lang-control">
-          <label for="language-select">Language</label>
+          <label for="language-select" data-i18n="header.language">Language</label>
           <select id="language-select" name="language">
             <option value="en">English</option>
             <option value="hi">Hindi (हिन्दी)</option>
@@ -43,7 +44,7 @@
             <option value="ml">Malayalam (മലയാളം)</option>
           </select>
         </div>
-        <button type="button" id="new-session-btn" class="btn btn-secondary">
+        <button type="button" id="new-session-btn" class="btn btn-secondary" data-i18n="header.newAssessment">
           New Assessment
         </button>
       </div>
@@ -52,13 +53,13 @@
 
   <nav class="section-nav" aria-label="Primary sections">
     <div class="section-nav-inner">
-      <button type="button" class="nav-tab" data-section="intake" aria-current="page">
+      <button type="button" class="nav-tab" data-section="intake" aria-current="page" data-i18n="nav.intake">
         1. Initial Intake
       </button>
-      <button type="button" class="nav-tab" data-section="assessment">
+      <button type="button" class="nav-tab" data-section="assessment" data-i18n="nav.assessment">
         2. Assessment &amp; Remedies
       </button>
-      <button type="button" class="nav-tab" data-section="monitoring">
+      <button type="button" class="nav-tab" data-section="monitoring" data-i18n="nav.monitoring">
         3. Monitoring (Docs &amp; Alarms)
       </button>
     </div>
@@ -66,8 +67,8 @@
 
   <div class="safety-strip">
     <div class="safety-strip-inner">
-      <span>First-aid decision support only — not a substitute for emergency medical care.</span>
-      <span>Conversational narrowing is strictly isolated from deterministic triage and OTC gating.</span>
+      <span data-i18n="safety.left">First-aid decision support only — not a substitute for emergency medical care.</span>
+      <span data-i18n="safety.right">Conversational narrowing is strictly isolated from deterministic triage and OTC gating.</span>
     </div>
   </div>
 
@@ -81,19 +82,19 @@
     <section id="section-intake" class="workspace-single" aria-labelledby="s1-heading">
       <div class="panel">
         <div class="panel-header">
-          <h2 id="s1-heading" class="panel-title">Section 1: Symptom Upload &amp; Initial Details</h2>
-          <span class="turn-pill">Image or Description Required</span>
+          <h2 id="s1-heading" class="panel-title" data-i18n="s1.heading">Section 1: Symptom Upload &amp; Initial Details</h2>
+          <span class="turn-pill" data-i18n="s1.reqPill">Image or Description Required</span>
         </div>
 
-        <div class="redflag-notice">
-          <strong>Emergency Check:</strong> If there is uncontrolled bleeding, chest pain, trouble breathing, or facial/tongue swelling, call <strong>112 / 108</strong> immediately.
+        <div class="redflag-notice" data-i18n="s1.emergency">
+          Emergency Check: If there is uncontrolled bleeding, chest pain, trouble breathing, or facial/tongue swelling, call 112 / 108 immediately.
         </div>
 
         <form id="intake-form" novalidate>
           <div id="upload-dropzone" class="upload-box">
             <div class="upload-meta">
-              <strong>Symptom Photo (Optional if description is provided)</strong><br>
-              <span>Upload JPEG, PNG, WEBP (up to 5 MB) or take a photo.</span>
+              <strong data-i18n="s1.photoTitle">Symptom Photo (Optional if description is provided)</strong><br>
+              <span data-i18n="s1.photoHint">Upload JPEG, PNG, WEBP (up to 5 MB) or take a photo.</span>
             </div>
             <div class="voice-controls">
               <input
@@ -102,7 +103,7 @@
                 class="visually-hidden"
                 accept="image/jpeg,image/png,image/webp"
               >
-              <label for="image-input" class="btn btn-secondary">Upload Photo</label>
+              <label for="image-input" class="btn btn-secondary" data-i18n="s1.uploadPhoto">Upload Photo</label>
               <input
                 type="file"
                 id="camera-input"
@@ -110,46 +111,47 @@
                 accept="image/jpeg,image/png,image/webp"
                 capture="environment"
               >
-              <label for="camera-input" class="btn btn-secondary">Camera</label>
+              <label for="camera-input" class="btn btn-secondary" data-i18n="s1.camera">Camera</label>
             </div>
             <div id="image-preview-row" class="upload-preview" hidden>
               <img id="image-preview-thumb" src="" alt="Uploaded symptom preview" width="56" height="56">
               <span id="image-preview-name" class="upload-meta"></span>
-              <button type="button" id="remove-image-btn" class="btn btn-secondary">Remove</button>
+              <button type="button" id="remove-image-btn" class="btn btn-secondary" data-i18n="s1.remove">Remove</button>
             </div>
           </div>
 
           <div class="field-group">
-            <label for="intake-description">Symptom Description (Optional if photo is uploaded)</label>
+            <label for="intake-description" data-i18n="s1.descLabel">Symptom Description (Optional if photo is uploaded)</label>
             <textarea
               id="intake-description"
               name="description"
               class="composer-textarea"
+              data-i18n-placeholder="s1.descPlaceholder"
               placeholder="Describe what happened, where it hurts, or what you see..."
             ></textarea>
           </div>
 
           <div class="chip-group" style="margin-top: 0.625rem;">
-            <span class="chip-group-label">Quick symptom starters</span>
+            <span class="chip-group-label" data-i18n="s1.chipsLabel">Quick symptom starters</span>
             <div class="chip-row">
-              <button type="button" class="symptom-chip" data-prompt="I have a minor cut or scrape.">Minor cut or scrape</button>
-              <button type="button" class="symptom-chip" data-prompt="I have a thermal burn or scald.">Thermal burn / scald</button>
-              <button type="button" class="symptom-chip" data-prompt="I have an itchy red rash or hives.">Itchy rash / hives</button>
-              <button type="button" class="symptom-chip" data-prompt="I have localized bruising and swelling.">Bruising / swelling</button>
+              <button type="button" class="symptom-chip" data-prompt="I have a minor cut or scrape." data-i18n="s1.chipCut">Minor cut or scrape</button>
+              <button type="button" class="symptom-chip" data-prompt="I have a thermal burn or scald." data-i18n="s1.chipBurn">Thermal burn / scald</button>
+              <button type="button" class="symptom-chip" data-prompt="I have an itchy red rash or hives." data-i18n="s1.chipRash">Itchy rash / hives</button>
+              <button type="button" class="symptom-chip" data-prompt="I have localized bruising and swelling." data-i18n="s1.chipBruise">Bruising / swelling</button>
             </div>
           </div>
 
           <div class="voice-controls" style="margin-bottom: 0.5rem;">
-            <button type="button" id="intake-record-btn" class="btn btn-secondary" aria-pressed="false">
+            <button type="button" id="intake-record-btn" class="btn btn-secondary" aria-pressed="false" data-i18n="s1.recordVoice">
               Record Voice
             </button>
             <input type="file" id="intake-audio-input" class="visually-hidden" accept="audio/*">
-            <label for="intake-audio-input" class="btn btn-secondary">Upload Audio</label>
+            <label for="intake-audio-input" class="btn btn-secondary" data-i18n="s1.uploadAudio">Upload Audio</label>
           </div>
 
           <div class="optional-grid">
             <div class="field-group">
-              <label for="intake-duration">Duration (Optional)</label>
+              <label for="intake-duration" data-i18n="s1.durationLabel">Duration (Optional)</label>
               <div class="inline-pair">
                 <input
                   type="number"
@@ -160,16 +162,16 @@
                   placeholder="e.g. 6"
                 >
                 <select id="intake-duration-unit" class="select-input" aria-label="Duration unit">
-                  <option value="hours">Hours</option>
-                  <option value="days">Days</option>
+                  <option value="hours" data-i18n="s1.hours">Hours</option>
+                  <option value="days" data-i18n="s1.days">Days</option>
                 </select>
               </div>
             </div>
 
             <div class="field-group">
-              <label for="intake-severity">Severity / Pain 1–10 (Optional)</label>
+              <label for="intake-severity" data-i18n="s1.severityLabel">Severity / Pain 1–10 (Optional)</label>
               <select id="intake-severity" class="select-input">
-                <option value="">Not specified</option>
+                <option value="" data-i18n="s1.notSpecified">Not specified</option>
                 <option value="1">1 — Very mild</option>
                 <option value="2">2 — Mild</option>
                 <option value="3">3 — Mild discomfort</option>
@@ -185,10 +187,10 @@
           </div>
 
           <div class="composer-actions">
-            <p id="intake-status" class="status-note" role="status">
+            <p id="intake-status" class="status-note" role="status" data-i18n="s1.statusDefault">
               Provide a photo, a description, or both to continue.
             </p>
-            <button type="submit" id="intake-continue-btn" class="btn btn-primary">
+            <button type="submit" id="intake-continue-btn" class="btn btn-primary" data-i18n="s1.continueBtn">
               Continue to Assessment &rarr;
             </button>
           </div>
@@ -200,44 +202,45 @@
     <section id="section-assessment" class="workspace" aria-labelledby="intake-heading" hidden>
       <section class="panel" aria-labelledby="intake-heading">
         <div class="panel-header">
-          <h2 id="intake-heading" class="panel-title">Section 2: Deduction &amp; Narrowing Chat</h2>
+          <h2 id="intake-heading" class="panel-title" data-i18n="s2.heading">Section 2: Deduction &amp; Narrowing Chat</h2>
           <span id="turn-pill" class="turn-pill">Turn 0 / 4</span>
         </div>
 
         <nav aria-label="Assessment progress">
           <ol class="stepper" id="intake-stepper">
-            <li class="step-item step-active" aria-current="step">1. Deduction</li>
-            <li class="step-item">2. Duration &amp; Pain</li>
-            <li class="step-item">3. Context</li>
-            <li class="step-item">4. Remedies Plan</li>
+            <li class="step-item step-active" aria-current="step" data-i18n="s2.step1">1. Deduction</li>
+            <li class="step-item" data-i18n="s2.step2">2. Duration &amp; Pain</li>
+            <li class="step-item" data-i18n="s2.step3">3. Context</li>
+            <li class="step-item" data-i18n="s2.step4">4. Remedies Plan</li>
           </ol>
         </nav>
 
         <div id="chat-log" class="chat-log" aria-label="Clinical narrowing conversation"></div>
 
         <form id="chat-form" class="composer-form" novalidate>
-          <label for="chat-input" class="composer-label">Answer follow-up to pinpoint cause</label>
+          <label for="chat-input" class="composer-label" data-i18n="s2.replyLabel">Answer follow-up to pinpoint cause</label>
           <textarea
             id="chat-input"
             name="message"
             class="composer-textarea"
             required
             enterkeyhint="send"
+            data-i18n-placeholder="s2.replyPlaceholder"
             placeholder="Reply to narrow down the cause (duration, pain 1-10, allergies)..."
           ></textarea>
 
           <div class="composer-actions">
             <div class="voice-controls">
-              <button type="button" id="back-to-intake-btn" class="btn btn-secondary">
+              <button type="button" id="back-to-intake-btn" class="btn btn-secondary" data-i18n="s2.backBtn">
                 &larr; Edit Intake
               </button>
-              <button type="button" id="record-voice-btn" class="btn btn-secondary" aria-pressed="false">
+              <button type="button" id="record-voice-btn" class="btn btn-secondary" aria-pressed="false" data-i18n="s1.recordVoice">
                 Record Voice
               </button>
               <input type="file" id="audio-input" class="visually-hidden" accept="audio/*">
-              <label for="audio-input" class="btn btn-secondary">Upload Audio</label>
+              <label for="audio-input" class="btn btn-secondary" data-i18n="s1.uploadAudio">Upload Audio</label>
             </div>
-            <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+            <button type="submit" id="send-btn" class="btn btn-primary" data-i18n="s2.sendBtn">Send</button>
           </div>
           <p id="form-status" class="status-note" role="status"></p>
         </form>
@@ -245,16 +248,16 @@
 
       <section class="panel" aria-labelledby="triage-heading">
         <div class="panel-header">
-          <h2 id="triage-heading" class="panel-title">Triage, Remedies &amp; Safe OTC</h2>
+          <h2 id="triage-heading" class="panel-title" data-i18n="s2.planHeading">Triage, Remedies &amp; Safe OTC</h2>
           <span id="triage-state-label" class="turn-pill">Narrowing Cause</span>
         </div>
 
         <div id="report-empty" class="empty-checklist">
-          <h3>How Section 2 Works</h3>
+          <h3 data-i18n="s2.howTitle">How Section 2 Works</h3>
           <ul>
-            <li>Initial deduction runs from your uploaded image and/or description</li>
-            <li>Short follow-up questions pinpoint the likely cause and rule out red flags</li>
-            <li>Generates tested, safe home remedies and low-risk OTC options (for LOW triage)</li>
+            <li data-i18n="s2.how1">Initial deduction runs from your uploaded image and/or description</li>
+            <li data-i18n="s2.how2">Short follow-up questions pinpoint the likely cause and rule out red flags</li>
+            <li data-i18n="s2.how3">Generates tested, safe home remedies and low-risk OTC options (for LOW triage)</li>
           </ul>
         </div>
 
@@ -271,42 +274,42 @@
               <span id="category-tag" class="category-tag"></span>
             </div>
             <p id="report-summary"></p>
-            <a id="emergency-call-cta" href="tel:112" class="btn-emergency" hidden>
+            <a id="emergency-call-cta" href="tel:112" class="btn-emergency" data-i18n="s2.call112" hidden>
               Call Emergency Services (112)
             </a>
           </div>
 
           <details id="cds-details" class="cds-details" hidden>
-            <summary>Why this triage level? (Auditable Clinical Rules &amp; Score)</summary>
+            <summary data-i18n="s2.whyTriage">Why this triage level? (Auditable Clinical Rules &amp; Score)</summary>
             <div id="score-grid" class="score-grid"></div>
             <ul id="rules-list" class="report-list"></ul>
           </details>
 
           <div class="report-section">
-            <h3>Tested Home Remedies &amp; First-Aid Steps</h3>
+            <h3 data-i18n="s2.remediesHeading">Tested Home Remedies &amp; First-Aid Steps</h3>
             <ol id="actions-list" class="report-list"></ol>
           </div>
 
           <div id="otc-section" class="report-section" hidden>
-            <h3>Low-Risk OTC Medications (No Major Background Check Needed)</h3>
+            <h3 data-i18n="s2.otcHeading">Low-Risk OTC Medications (No Major Background Check Needed)</h3>
             <div id="otc-grid" class="otc-grid"></div>
           </div>
 
           <div class="report-section">
-            <h3>When to Seek Urgent Medical Care</h3>
+            <h3 data-i18n="s2.escalationHeading">When to Seek Urgent Medical Care</h3>
             <ul id="escalation-list" class="report-list"></ul>
           </div>
 
           <div id="disclaimer-box" class="disclaimer-box"></div>
 
           <div class="report-actions">
-            <button type="button" id="copy-summary-btn" class="btn btn-secondary">
+            <button type="button" id="copy-summary-btn" class="btn btn-secondary" data-i18n="s2.copyBtn">
               Copy Clinical Summary
             </button>
-            <button type="button" id="print-summary-btn" class="btn btn-secondary">
+            <button type="button" id="print-summary-btn" class="btn btn-secondary" data-i18n="s2.printBtn">
               Print Summary
             </button>
-            <button type="button" id="goto-monitoring-btn" class="btn btn-primary">
+            <button type="button" id="goto-monitoring-btn" class="btn btn-primary" data-i18n="s2.gotoMonitoring">
               Continue to Monitoring &rarr;
             </button>
           </div>
@@ -318,33 +321,33 @@
     <section id="section-monitoring" class="workspace" aria-labelledby="docs-heading" hidden>
       <section class="panel" aria-labelledby="docs-heading">
         <div class="panel-header">
-          <h2 id="docs-heading" class="panel-title">Section 3A: Medical Documents Vault</h2>
+          <h2 id="docs-heading" class="panel-title" data-i18n="s3.docsHeading">Section 3A: Medical Documents Vault</h2>
           <span id="docs-count-pill" class="turn-pill">0 Stored</span>
         </div>
 
         <form id="doc-upload-form" class="monitoring-form" novalidate>
           <div class="field-group">
-            <label for="doc-title">Document Title</label>
-            <input type="text" id="doc-title" class="text-input" placeholder="e.g. Clinic Prescription or Blood Report" required>
+            <label for="doc-title" data-i18n="s3.docTitle">Document Title</label>
+            <input type="text" id="doc-title" class="text-input" data-i18n-placeholder="s3.docTitlePh" placeholder="e.g. Clinic Prescription or Blood Report" required>
           </div>
 
           <div class="field-group">
-            <label for="doc-category">Category</label>
+            <label for="doc-category" data-i18n="s3.docCategory">Category</label>
             <select id="doc-category" class="select-input">
-              <option value="prescription">Prescription</option>
-              <option value="lab_report">Lab Report</option>
-              <option value="wound_photo">Wound / Symptom Photo</option>
-              <option value="discharge_summary">Discharge Summary</option>
-              <option value="other">Other</option>
+              <option value="prescription" data-i18n="s3.catPrescription">Prescription</option>
+              <option value="lab_report" data-i18n="s3.catLab">Lab Report</option>
+              <option value="wound_photo" data-i18n="s3.catWound">Wound / Symptom Photo</option>
+              <option value="discharge_summary" data-i18n="s3.catDischarge">Discharge Summary</option>
+              <option value="other" data-i18n="s3.catOther">Other</option>
             </select>
           </div>
 
           <div class="voice-controls">
             <input type="file" id="doc-file-input" class="visually-hidden" accept="image/*,.pdf">
-            <label for="doc-file-input" class="btn btn-secondary">Choose File / PDF</label>
+            <label for="doc-file-input" class="btn btn-secondary" data-i18n="s3.chooseFile">Choose File / PDF</label>
             <input type="file" id="doc-camera-input" class="visually-hidden" accept="image/*" capture="environment">
-            <label for="doc-camera-input" class="btn btn-secondary">Take Photo</label>
-            <button type="submit" class="btn btn-primary">Save Document</button>
+            <label for="doc-camera-input" class="btn btn-secondary" data-i18n="s3.takePhoto">Take Photo</label>
+            <button type="submit" class="btn btn-primary" data-i18n="s3.saveDoc">Save Document</button>
           </div>
           <p id="doc-status" class="status-note" role="status"></p>
         </form>
@@ -354,19 +357,20 @@
 
       <section class="panel" aria-labelledby="reminders-heading">
         <div class="panel-header">
-          <h2 id="reminders-heading" class="panel-title">Section 3B: Medicine Reminders (Alarms)</h2>
+          <h2 id="reminders-heading" class="panel-title" data-i18n="s3.remHeading">Section 3B: Medicine Reminders (Alarms)</h2>
           <span id="reminders-count-pill" class="turn-pill">0 Active</span>
         </div>
 
         <form id="reminder-form" class="monitoring-form" novalidate>
           <div class="optional-grid" style="margin: 0;">
             <div class="field-group">
-              <label for="rem-med-name">Medication Name</label>
+              <label for="rem-med-name" data-i18n="s3.medName">Medication Name</label>
               <input
                 type="text"
                 id="rem-med-name"
                 class="text-input"
                 list="med-presets-list"
+                data-i18n-placeholder="s3.medNamePh"
                 placeholder="Select or type medication name"
                 autocomplete="off"
                 required
@@ -374,39 +378,39 @@
               <datalist id="med-presets-list"></datalist>
             </div>
             <div class="field-group">
-              <label for="rem-dose">Dose</label>
-              <input type="text" id="rem-dose" class="text-input" placeholder="e.g. 500 mg tablet" required>
+              <label for="rem-dose" data-i18n="s3.dose">Dose</label>
+              <input type="text" id="rem-dose" class="text-input" data-i18n-placeholder="s3.dosePh" placeholder="e.g. 500 mg tablet" required>
             </div>
           </div>
 
           <div class="optional-grid" style="margin: 0;">
             <div class="field-group">
-              <label for="rem-timing">Alarm Time</label>
+              <label for="rem-timing" data-i18n="s3.alarmTime">Alarm Time</label>
               <input type="time" id="rem-timing" class="text-input" required>
             </div>
             <div class="field-group">
-              <label for="rem-frequency">Frequency</label>
+              <label for="rem-frequency" data-i18n="s3.frequency">Frequency</label>
               <select id="rem-frequency" class="select-input">
-                <option value="Once daily">Once daily</option>
-                <option value="Twice daily">Twice daily</option>
-                <option value="Every 8 hours">Every 8 hours</option>
-                <option value="Every 12 hours">Every 12 hours</option>
-                <option value="As needed">As needed</option>
-                <option value="Weekly">Weekly</option>
+                <option value="Once daily" data-i18n="s3.freqOnce">Once daily</option>
+                <option value="Twice daily" data-i18n="s3.freqTwice">Twice daily</option>
+                <option value="Every 8 hours" data-i18n="s3.freq8h">Every 8 hours</option>
+                <option value="Every 12 hours" data-i18n="s3.freq12h">Every 12 hours</option>
+                <option value="As needed" data-i18n="s3.freqAsNeeded">As needed</option>
+                <option value="Weekly" data-i18n="s3.freqWeekly">Weekly</option>
               </select>
             </div>
           </div>
 
           <div class="field-group">
-            <label for="rem-description">Notes / Instructions (Optional)</label>
-            <input type="text" id="rem-description" class="text-input" placeholder="e.g. Take after food with water">
+            <label for="rem-description" data-i18n="s3.notes">Notes / Instructions (Optional)</label>
+            <input type="text" id="rem-description" class="text-input" data-i18n-placeholder="s3.notesPh" placeholder="e.g. Take after food with water">
           </div>
 
           <div class="voice-controls">
             <input type="file" id="rem-image-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp">
-            <label for="rem-image-input" class="btn btn-secondary">Optional Medicine Photo</label>
+            <label for="rem-image-input" class="btn btn-secondary" data-i18n="s3.optMedPhoto">Optional Medicine Photo</label>
             <span id="rem-image-name" class="status-note"></span>
-            <button type="submit" class="btn btn-primary">Set Reminder Alarm</button>
+            <button type="submit" class="btn btn-primary" data-i18n="s3.setAlarm">Set Reminder Alarm</button>
           </div>
           <p id="rem-status" class="status-note" role="status"></p>
         </form>
@@ -418,7 +422,7 @@
 
   <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
-  <footer class="site-footer">
+  <footer class="site-footer" data-i18n="footer.text">
     SwasthyaSetu MVP &mdash; Grounded in Red Cross First Aid Guidelines, WHO Basic Emergency Care, and OpenFDA OTC Monographs.
   </footer>
 </body>
