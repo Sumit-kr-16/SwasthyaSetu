@@ -64,13 +64,6 @@
     </div>
   </nav>
 
-  <div class="safety-strip">
-    <div class="safety-strip-inner">
-      <span data-i18n="safety.left">First-aid decision support only — not a substitute for emergency medical care.</span>
-      <span data-i18n="safety.right">Conversational narrowing is strictly isolated from deterministic triage and OTC gating.</span>
-    </div>
-  </div>
-
   <div id="alarm-banner" class="alarm-banner" role="alert" hidden>
     <span id="alarm-banner-text"></span>
     <button type="button" id="dismiss-alarm-btn" class="btn btn-secondary" data-i18n="s3.dismiss">Dismiss</button>
@@ -438,8 +431,14 @@
 
   <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
-  <footer class="site-footer" data-i18n="footer.text">
-    SwasthyaSetu MVP &mdash; Grounded in Red Cross First Aid Guidelines, WHO Basic Emergency Care, and OpenFDA OTC Monographs.
+  <footer class="site-footer">
+    <div class="footer-safety">
+      <span data-i18n="safety.left">First-aid decision support only — not a substitute for emergency medical care.</span>
+      <span data-i18n="safety.right">Conversational narrowing is strictly isolated from deterministic triage and OTC gating.</span>
+    </div>
+    <p class="footer-sources" data-i18n="footer.text">
+      SwasthyaSetu MVP &mdash; Grounded in Red Cross First Aid Guidelines, WHO Basic Emergency Care, and OpenFDA OTC Monographs.
+    </p>
   </footer>
 </body>
 </html>
