@@ -15,6 +15,7 @@ htmlcov/
 
 # Vector Store & Generated Indexes
 knowledge_base/index/
+models/
 *.faiss
 *.pkl
 

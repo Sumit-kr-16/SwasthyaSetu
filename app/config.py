@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     offline_mode: bool = True
     local_gpu_mode: bool = False
+    local_models_dir: Path = Path("models")
     whisper_model_size: str = "small"
 
     # Module 2: Interactive Chat VLM

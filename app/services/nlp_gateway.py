@@ -166,15 +166,20 @@ class NLPGateway:
 
         if settings.local_gpu_mode:
             try:
-                from app.services.local_model_manager import run_whisper_local
-
-                transcript = await asyncio.to_thread(
+                from app.services.local_model_manager import (
+                    get_gpu_lock,
                     run_whisper_local,
-                    audio_bytes,
-                    filename,
-                    language.value,
-                    settings.whisper_model_size,
                 )
+
+                async with get_gpu_lock():
+                    transcript = await asyncio.to_thread(
+                        run_whisper_local,
+                        audio_bytes,
+                        filename,
+                        language.value,
+                        settings.whisper_model_size,
+                        settings.local_models_dir,
+                    )
                 if transcript:
                     return transcript
             except Exception:

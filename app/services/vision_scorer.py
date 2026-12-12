@@ -206,18 +206,23 @@ async def score_symptom_image(
         image_path = Path(image_uri)
         if settings.local_gpu_mode:
             try:
-                from app.services.local_model_manager import run_medsiglip_local
+                from app.services.local_model_manager import (
+                    get_gpu_lock,
+                    run_medsiglip_local,
+                )
 
                 anchor_to_cat = {
                     anchor: cat for cat, anchor in CLINICAL_VISUAL_ANCHORS.items()
                 }
-                raw_scores = await asyncio.to_thread(
-                    run_medsiglip_local,
-                    image_path,
-                    list(anchor_to_cat.keys()),
-                    settings.medsiglip_model_id,
-                    settings.hf_api_token or None,
-                )
+                async with get_gpu_lock():
+                    raw_scores = await asyncio.to_thread(
+                        run_medsiglip_local,
+                        image_path,
+                        list(anchor_to_cat.keys()),
+                        settings.medsiglip_model_id,
+                        settings.hf_api_token or None,
+                        settings.local_models_dir,
+                    )
                 probs = {
                     anchor_to_cat[label]: score
                     for label, score in raw_scores.items()
