@@ -874,7 +874,8 @@ body {
   align-items: center;
 }
 
-.btn[aria-pressed="true"] {
+.btn[aria-pressed="true"],
+.icon-tile-btn[aria-pressed="true"] {
   background: var(--tier-high-bg);
   border-color: var(--tier-high-border);
   color: var(--tier-high-text);

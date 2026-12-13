@@ -293,7 +293,12 @@
       state.isRecording = false;
       els.recordVoiceBtn.setAttribute("aria-pressed", "false");
       btn.setAttribute("aria-pressed", "false");
-      btn.textContent = t("s1.recordVoice");
+      const labelSpan = btn.querySelector("span");
+      if (labelSpan) {
+        labelSpan.textContent = t("s1.recordVoice");
+      } else {
+        btn.textContent = t("s1.recordVoice");
+      }
       return;
     }
 
@@ -321,7 +326,12 @@
       recorder.start();
       state.isRecording = true;
       btn.setAttribute("aria-pressed", "true");
-      btn.textContent = t("s1.stopVoice");
+      const labelSpan = btn.querySelector("span");
+      if (labelSpan) {
+        labelSpan.textContent = t("s1.stopVoice");
+      } else {
+        btn.textContent = t("s1.stopVoice");
+      }
       statusEl.textContent = "Recording voice... click Stop Recording when done.";
     } catch {
       statusEl.textContent = "Microphone access denied or unavailable.";
