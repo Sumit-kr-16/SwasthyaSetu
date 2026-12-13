@@ -44,7 +44,6 @@
     imagePreviewName: document.getElementById("image-preview-name"),
     removeImageBtn: document.getElementById("remove-image-btn"),
     intakeDescription: document.getElementById("intake-description"),
-    chipButtons: Array.from(document.querySelectorAll(".symptom-chip")),
     intakeRecordBtn: document.getElementById("intake-record-btn"),
     intakeAudioInput: document.getElementById("intake-audio-input"),
     intakeDuration: document.getElementById("intake-duration"),
@@ -891,13 +890,6 @@
     els.dropzone.classList.remove("drag-active");
     uploadImageFile(e.dataTransfer?.files?.[0]);
   });
-
-  for (const chip of els.chipButtons) {
-    chip.addEventListener("click", () => {
-      els.intakeDescription.value = chip.dataset.prompt || "";
-      els.intakeDescription.focus();
-    });
-  }
 
   els.intakeRecordBtn.addEventListener("click", () =>
     toggleVoiceRecording(els.intakeRecordBtn, els.intakeDescription, els.intakeStatus)

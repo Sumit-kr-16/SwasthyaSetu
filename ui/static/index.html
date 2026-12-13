@@ -74,25 +74,33 @@
     <!-- SECTION 1: INITIAL SYMPTOM INTAKE (2-PART SPLIT) -->
     <section id="section-intake" aria-labelledby="s1-heading">
       <form id="intake-form" class="workspace" novalidate>
-        <div class="panel">
+        <div class="panel s1-left-stack">
           <div class="panel-header">
             <h2 id="s1-heading" class="panel-title" data-i18n="s1.heading">Section 1: Symptom Upload &amp; Initial Details</h2>
             <span class="turn-pill" data-i18n="s1.reqPill">Image or Description Required</span>
           </div>
 
-          <div id="upload-dropzone" class="upload-box">
+          <div id="upload-dropzone" class="s1-subcard upload-box">
             <div class="upload-meta">
               <strong data-i18n="s1.photoTitle">Symptom Photo (Optional if description is provided)</strong><br>
               <span data-i18n="s1.photoHint">Upload JPEG, PNG, WEBP (up to 5 MB) or take a photo.</span>
             </div>
-            <div class="voice-controls">
+            <div class="icon-action-grid">
               <input
                 type="file"
                 id="image-input"
                 class="visually-hidden"
                 accept="image/jpeg,image/png,image/webp"
               >
-              <label for="image-input" class="btn btn-secondary" data-i18n="s1.uploadPhoto">Upload Photo</label>
+              <label for="image-input" class="icon-tile-btn" title="Upload Photo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span data-i18n="s1.uploadPhoto">Upload Photo</span>
+              </label>
+
               <input
                 type="file"
                 id="camera-input"
@@ -100,7 +108,13 @@
                 accept="image/jpeg,image/png,image/webp"
                 capture="environment"
               >
-              <label for="camera-input" class="btn btn-secondary" data-i18n="s1.camera">Camera</label>
+              <label for="camera-input" class="icon-tile-btn" title="Take Photo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span data-i18n="s1.camera">Camera</span>
+              </label>
             </div>
             <div id="image-preview-row" class="upload-preview" hidden>
               <img id="image-preview-thumb" src="" alt="Uploaded symptom preview" width="56" height="56">
@@ -109,33 +123,25 @@
             </div>
           </div>
 
-          <div class="field-group">
-            <label for="intake-description" data-i18n="s1.descLabel">Symptom Description (Optional if photo is uploaded)</label>
-            <textarea
-              id="intake-description"
-              name="description"
-              class="composer-textarea"
-              data-i18n-placeholder="s1.descPlaceholder"
-              placeholder="Describe what happened, where it hurts, or what you see..."
-            ></textarea>
-          </div>
-
-          <div class="chip-group" style="margin-top: 0.625rem;">
-            <span class="chip-group-label" data-i18n="s1.chipsLabel">Quick symptom starters</span>
-            <div class="chip-row">
-              <button type="button" class="symptom-chip" data-prompt="I have a minor cut or scrape." data-i18n="s1.chipCut">Minor cut or scrape</button>
-              <button type="button" class="symptom-chip" data-prompt="I have a thermal burn or scald." data-i18n="s1.chipBurn">Thermal burn / scald</button>
-              <button type="button" class="symptom-chip" data-prompt="I have an itchy red rash or hives." data-i18n="s1.chipRash">Itchy rash / hives</button>
-              <button type="button" class="symptom-chip" data-prompt="I have localized bruising and swelling." data-i18n="s1.chipBruise">Bruising / swelling</button>
+          <div class="s1-subcard s1-desc-card">
+            <div class="field-group" style="flex: 1;">
+              <label for="intake-description" data-i18n="s1.descLabel">Symptom Description (Optional if photo is uploaded)</label>
+              <textarea
+                id="intake-description"
+                name="description"
+                class="composer-textarea s1-desc-textarea"
+                data-i18n-placeholder="s1.descPlaceholder"
+                placeholder="Describe what happened, where it hurts, or what you see..."
+              ></textarea>
             </div>
-          </div>
 
-          <div class="voice-controls">
-            <button type="button" id="intake-record-btn" class="btn btn-secondary" aria-pressed="false" data-i18n="s1.recordVoice">
-              Record Voice
-            </button>
-            <input type="file" id="intake-audio-input" class="visually-hidden" accept="audio/*">
-            <label for="intake-audio-input" class="btn btn-secondary" data-i18n="s1.uploadAudio">Upload Audio</label>
+            <div class="voice-controls">
+              <button type="button" id="intake-record-btn" class="btn btn-secondary" aria-pressed="false" data-i18n="s1.recordVoice">
+                Record Voice
+              </button>
+              <input type="file" id="intake-audio-input" class="visually-hidden" accept="audio/*">
+              <label for="intake-audio-input" class="btn btn-secondary" data-i18n="s1.uploadAudio">Upload Audio</label>
+            </div>
           </div>
         </div>
 

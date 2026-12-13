@@ -657,6 +657,63 @@ body {
   #intake-form .composer-actions {
     margin-top: auto;
   }
+
+  #intake-form .s1-left-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  #intake-form .s1-desc-card {
+    flex: 1;
+    min-height: 0;
+  }
+
+  #intake-form .s1-desc-textarea {
+    height: 100%;
+    min-height: 82px;
+  }
+}
+
+.s1-subcard {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  padding: 0.75rem 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.icon-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  width: 100%;
+}
+
+.icon-tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.5rem;
+  min-height: 76px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--brand-teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.icon-tile-btn:hover {
+  border-color: var(--brand-teal);
+  background: #eff6f7;
 }
 
 .title-with-help {
