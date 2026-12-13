@@ -59,6 +59,9 @@
     chatForm: document.getElementById("chat-form"),
     chatInput: document.getElementById("chat-input"),
     backToIntakeBtn: document.getElementById("back-to-intake-btn"),
+    s2HelpBtn: document.getElementById("s2-help-btn"),
+    s2HelpDialog: document.getElementById("s2-help-dialog"),
+    s2HelpClose: document.getElementById("s2-help-close"),
     recordVoiceBtn: document.getElementById("record-voice-btn"),
     audioInput: document.getElementById("audio-input"),
     sendBtn: document.getElementById("send-btn"),
@@ -120,7 +123,6 @@
 
   function switchSection(name) {
     state.activeSection = name;
-    document.body.classList.toggle("no-scroll-intake", name === "intake");
     for (const [key, sec] of Object.entries(els.sections)) {
       sec.hidden = key !== name;
     }
@@ -811,6 +813,12 @@
     tab.addEventListener("click", () => switchSection(tab.dataset.section));
   }
   els.backToIntakeBtn.addEventListener("click", () => switchSection("intake"));
+  if (els.s2HelpBtn && els.s2HelpDialog) {
+    els.s2HelpBtn.addEventListener("click", () => els.s2HelpDialog.showModal());
+  }
+  if (els.s2HelpClose && els.s2HelpDialog) {
+    els.s2HelpClose.addEventListener("click", () => els.s2HelpDialog.close());
+  }
   els.gotoMonitoringBtn.addEventListener("click", () => switchSection("monitoring"));
   els.dismissAlarmBtn.addEventListener("click", () => {
     els.alarmBanner.hidden = true;

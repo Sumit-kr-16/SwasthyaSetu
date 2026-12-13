@@ -257,18 +257,36 @@
 
       <section class="panel" aria-labelledby="triage-heading">
         <div class="panel-header">
-          <h2 id="triage-heading" class="panel-title" data-i18n="s2.planHeading">Triage, Remedies &amp; Safe OTC</h2>
+          <div class="title-with-help">
+            <h2 id="triage-heading" class="panel-title" data-i18n="s2.planHeading">Triage, Remedies &amp; Safe OTC</h2>
+            <button
+              type="button"
+              id="s2-help-btn"
+              class="help-icon-btn"
+              aria-label="How Section 2 works"
+              title="How Section 2 works"
+            >?</button>
+          </div>
           <span id="triage-state-label" class="turn-pill" data-i18n="s2.narrowing">Narrowing Cause</span>
         </div>
 
         <div id="report-empty" class="empty-checklist">
-          <h3 data-i18n="s2.howTitle">How Section 2 Works</h3>
+          <p class="status-note" data-i18n="s2.awaitingHint">
+            Answer the follow-up questions in the chat to generate your triage tier, tested home remedies, and safe OTC options.
+          </p>
+        </div>
+
+        <dialog id="s2-help-dialog" class="help-dialog" closedby="any" aria-labelledby="s2-help-title">
+          <div class="help-dialog-header">
+            <h3 id="s2-help-title" data-i18n="s2.howTitle">How Section 2 Works</h3>
+            <button type="button" id="s2-help-close" class="btn btn-secondary" data-i18n="s3.dismiss">Dismiss</button>
+          </div>
           <ul>
             <li data-i18n="s2.how1">Initial deduction runs from your uploaded image and/or description</li>
             <li data-i18n="s2.how2">Short follow-up questions pinpoint the likely cause and rule out red flags</li>
             <li data-i18n="s2.how3">Generates tested, safe home remedies and low-risk OTC options (for LOW triage)</li>
           </ul>
-        </div>
+        </dialog>
 
         <div id="report-container" hidden>
           <div id="triage-banner" class="triage-banner">

@@ -62,6 +62,7 @@
     "s2.sendBtn": "Send",
     "s2.planHeading": "Triage, Remedies & Safe OTC",
     "s2.narrowing": "Narrowing Cause",
+    "s2.awaitingHint": "Answer the follow-up questions in the chat to generate your triage tier, tested home remedies, and safe OTC options.",
     "s2.howTitle": "How Section 2 Works",
     "s2.how1": "Initial deduction runs from your uploaded image and/or description",
     "s2.how2": "Short follow-up questions pinpoint the likely cause and rule out red flags",
