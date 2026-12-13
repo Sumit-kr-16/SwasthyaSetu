@@ -81,6 +81,16 @@ class TranscribeResponse(BaseModel):
     language: SupportedLanguage
 
 
+class TranslateBatchRequest(BaseModel):
+    texts: list[str]
+    target_language: SupportedLanguage
+
+
+class TranslateBatchResponse(BaseModel):
+    translations: list[str]
+    target_language: SupportedLanguage
+
+
 class ImageUploadResponse(BaseModel):
     image_uri: str
     filename: str
@@ -198,6 +208,21 @@ async def transcribe_audio(
         language=language,
     )
     return TranscribeResponse(transcript=transcript, language=language)
+
+
+@app.post("/api/v1/nlp/translate", response_model=TranslateBatchResponse)
+async def translate_chat_batch(
+    payload: TranslateBatchRequest,
+) -> TranslateBatchResponse:
+    """Translate existing chat messages into the newly selected language."""
+    translations = await orchestrator.nlp.translate_batch(
+        texts=payload.texts,
+        target_lang=payload.target_language,
+    )
+    return TranslateBatchResponse(
+        translations=translations,
+        target_language=payload.target_language,
+    )
 
 
 @app.get("/api/v1/uploads/{filename}", include_in_schema=False)

@@ -9,6 +9,7 @@
     busy: false,
     lastReport: null,
     lastTriage: null,
+    chatMessages: [],
     mediaRecorder: null,
     audioChunks: [],
     isRecording: false,
@@ -152,22 +153,30 @@
     });
   }
 
-  function appendMessage(role, text) {
-    const wrapper = document.createElement("div");
-    wrapper.className =
-      role === "user" ? "chat-msg chat-msg-user" : "chat-msg chat-msg-assistant";
+  function renderChatLog() {
+    els.chatLog.replaceChildren();
+    for (const msg of state.chatMessages) {
+      const wrapper = document.createElement("div");
+      wrapper.className =
+        msg.role === "user" ? "chat-msg chat-msg-user" : "chat-msg chat-msg-assistant";
 
-    const label = document.createElement("span");
-    label.className = "chat-role";
-    label.textContent = role === "user" ? t("s2.chatYou") : t("s2.chatAssistant");
+      const label = document.createElement("span");
+      label.className = "chat-role";
+      label.textContent = msg.role === "user" ? t("s2.chatYou") : t("s2.chatAssistant");
 
-    const body = document.createElement("div");
-    body.textContent = text;
+      const body = document.createElement("div");
+      body.textContent = msg.text;
 
-    wrapper.appendChild(label);
-    wrapper.appendChild(body);
-    els.chatLog.appendChild(wrapper);
+      wrapper.appendChild(label);
+      wrapper.appendChild(body);
+      els.chatLog.appendChild(wrapper);
+    }
     els.chatLog.scrollTop = els.chatLog.scrollHeight;
+  }
+
+  function appendMessage(role, text) {
+    state.chatMessages.push({ role, text });
+    renderChatLog();
   }
 
   function resetReportPanel() {
@@ -205,7 +214,8 @@
     els.intakeDescription.value = "";
     els.intakeDuration.value = "";
     els.intakeSeverity.value = "";
-    els.chatLog.replaceChildren();
+    state.chatMessages = [];
+    renderChatLog();
     els.intakeStatus.textContent = t("s1.statusDefault");
     switchSection("intake");
 
@@ -486,7 +496,8 @@
       parts.push(`Pain/severity: ${sevVal}/10.`);
     }
 
-    els.chatLog.replaceChildren();
+    state.chatMessages = [];
+    renderChatLog();
     resetReportPanel();
     switchSection("assessment");
     await sendChatMessage(parts.join(" "));
@@ -824,16 +835,43 @@
     els.alarmBanner.hidden = true;
   });
 
-  els.langSelect.addEventListener("change", () => {
+  async function translateExistingChat(targetLang) {
+    if (state.chatMessages.length === 0) return;
+    try {
+      const resp = await fetch("/api/v1/nlp/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          texts: state.chatMessages.map((m) => m.text),
+          target_language: targetLang,
+        }),
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (Array.isArray(data.translations)) {
+        state.chatMessages = state.chatMessages.map((m, idx) => ({
+          role: m.role,
+          text: data.translations[idx] || m.text,
+        }));
+        renderChatLog();
+      }
+    } catch {
+      // Keep existing messages on network failure
+    }
+  }
+
+  els.langSelect.addEventListener("change", async () => {
     state.language = els.langSelect.value;
     if (window.SwasthyaSetuI18n) {
       window.SwasthyaSetuI18n.apply(state.language);
     }
+    renderChatLog();
     if (state.lastReport) {
       renderReport(state.lastReport, state.lastTriage);
     }
     loadDocuments();
     loadReminders();
+    await translateExistingChat(state.language);
   });
   els.newSessionBtn.addEventListener("click", startNewSession);
   els.removeImageBtn.addEventListener("click", clearImage);

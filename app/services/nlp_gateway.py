@@ -277,5 +277,44 @@ class NLPGateway:
         localized.disclaimer = await self.translate_from_english(
             report.disclaimer, target_lang
         )
+        for otc in localized.otc_suggestions:
+            otc.use_case = await self.translate_from_english(otc.use_case, target_lang)
+            otc.guidance = await self.translate_from_english(otc.guidance, target_lang)
+            otc.contraindication_notes = await self.translate_from_english(
+                otc.contraindication_notes, target_lang
+            )
         localized.language = target_lang
         return localized
+
+    async def translate_batch(
+        self,
+        texts: list[str],
+        target_lang: SupportedLanguage,
+    ) -> list[str]:
+        """Translate a list of chat/UI strings into target_lang."""
+        if not texts:
+            return []
+        settings = get_settings()
+        if settings.offline_mode or (
+            not settings.sarvam_api_key and not settings.gemini_api_key
+        ):
+            return texts
+
+        async def _translate_one(item: str) -> str:
+            if not item.strip():
+                return item
+            if settings.gemini_api_key and not settings.sarvam_api_key:
+                res = await self._gemini_generate(
+                    [
+                        {
+                            "text": (
+                                f"Translate the following text into natural {target_lang.value}. "
+                                f"Output ONLY the translated text:\n\n{item}"
+                            )
+                        }
+                    ]
+                )
+                return res or item
+            return await self.translate_from_english(item, target_lang)
+
+        return list(await asyncio.gather(*(_translate_one(t) for t in texts)))
