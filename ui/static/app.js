@@ -120,6 +120,7 @@
 
   function switchSection(name) {
     state.activeSection = name;
+    document.body.classList.toggle("no-scroll-intake", name === "intake");
     for (const [key, sec] of Object.entries(els.sections)) {
       sec.hidden = key !== name;
     }
