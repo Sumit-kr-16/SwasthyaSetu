@@ -40,6 +40,7 @@ class SupportedLanguage(str, Enum):
 
     EN = "en"
     HI = "hi"
+    HINGLISH = "hi-latn"
     KN = "kn"
     TA = "ta"
     TE = "te"

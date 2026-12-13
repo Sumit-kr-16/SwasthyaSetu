@@ -16,6 +16,7 @@ from app.services.medical_glossary import preserve_medical_terms
 SARVAM_LANGUAGE_CODES: dict[SupportedLanguage, str] = {
     SupportedLanguage.EN: "en-IN",
     SupportedLanguage.HI: "hi-IN",
+    SupportedLanguage.HINGLISH: "hi-IN",
     SupportedLanguage.KN: "kn-IN",
     SupportedLanguage.TA: "ta-IN",
     SupportedLanguage.TE: "te-IN",
@@ -24,6 +25,12 @@ SARVAM_LANGUAGE_CODES: dict[SupportedLanguage, str] = {
     SupportedLanguage.GU: "gu-IN",
     SupportedLanguage.ML: "ml-IN",
 }
+
+
+def _gemini_lang_label(lang: SupportedLanguage) -> str:
+    if lang == SupportedLanguage.HINGLISH:
+        return "natural Hinglish (conversational Hindi written in Roman/English script)"
+    return lang.value
 
 
 class NLPGateway:
@@ -91,7 +98,7 @@ class NLPGateway:
                 [
                     {
                         "text": (
-                            f"Translate the following {source_lang.value} medical symptom text "
+                            f"Translate the following {_gemini_lang_label(source_lang)} medical symptom text "
                             "to clear, accurate English. Output ONLY the translated text:\n\n"
                             f"{glossary_normalized}"
                         )
@@ -142,7 +149,7 @@ class NLPGateway:
                     {
                         "text": (
                             f"Translate the following English medical first-aid guidance into "
-                            f"natural, plain-language {target_lang.value}. Output ONLY the "
+                            f"{_gemini_lang_label(target_lang)}. Output ONLY the "
                             f"translated text:\n\n{text}"
                         )
                     }
@@ -171,12 +178,13 @@ class NLPGateway:
                     run_whisper_local,
                 )
 
+                whisper_lang = "hi" if language == SupportedLanguage.HINGLISH else language.value
                 async with get_gpu_lock():
                     transcript = await asyncio.to_thread(
                         run_whisper_local,
                         audio_bytes,
                         filename,
-                        language.value,
+                        whisper_lang,
                         settings.whisper_model_size,
                         settings.local_models_dir,
                     )
@@ -308,7 +316,7 @@ class NLPGateway:
                     [
                         {
                             "text": (
-                                f"Translate the following text into natural {target_lang.value}. "
+                                f"Translate the following text into {_gemini_lang_label(target_lang)}. "
                                 f"Output ONLY the translated text:\n\n{item}"
                             )
                         }
