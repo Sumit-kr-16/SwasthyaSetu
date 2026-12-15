@@ -49,6 +49,7 @@
     intakeDuration: document.getElementById("intake-duration"),
     intakeDurationUnit: document.getElementById("intake-duration-unit"),
     intakeSeverity: document.getElementById("intake-severity"),
+    intakeMedications: document.getElementById("intake-medications"),
     intakeStatus: document.getElementById("intake-status"),
     intakeContinueBtn: document.getElementById("intake-continue-btn"),
 
@@ -213,6 +214,7 @@
     els.intakeDescription.value = "";
     els.intakeDuration.value = "";
     els.intakeSeverity.value = "";
+    els.intakeMedications.value = "";
     state.chatMessages = [];
     renderChatLog();
     els.intakeStatus.textContent = t("s1.statusDefault");
@@ -503,6 +505,10 @@
     const sevVal = els.intakeSeverity.value;
     if (sevVal) {
       parts.push(`Pain/severity: ${sevVal}/10.`);
+    }
+    const medsVal = els.intakeMedications.value.trim();
+    if (medsVal) {
+      parts.push(`Current medications: ${medsVal}.`);
     }
 
     state.chatMessages = [];
