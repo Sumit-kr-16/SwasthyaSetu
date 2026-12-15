@@ -1058,7 +1058,9 @@ body {
 }
 
 .s1-optional-stack {
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 /* Monitoring Vault & Reminder Cards */
