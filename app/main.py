@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.schemas import (
@@ -89,6 +89,16 @@ class TranslateBatchRequest(BaseModel):
 class TranslateBatchResponse(BaseModel):
     translations: list[str]
     target_language: SupportedLanguage
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1)
+    language: SupportedLanguage = SupportedLanguage.EN
+
+
+class TTSResponse(BaseModel):
+    audio_base64: Optional[str] = None
+    language: SupportedLanguage
 
 
 class ImageUploadResponse(BaseModel):
@@ -223,6 +233,16 @@ async def translate_chat_batch(
         translations=translations,
         target_language=payload.target_language,
     )
+
+
+@app.post("/api/v1/nlp/tts", response_model=TTSResponse)
+async def synthesize_voice(payload: TTSRequest) -> TTSResponse:
+    """Synthesize speech audio (base64 WAV) via Sarvam Bulbul when configured."""
+    audio_b64 = await orchestrator.nlp.synthesize_speech(
+        text=payload.text,
+        language=payload.language,
+    )
+    return TTSResponse(audio_base64=audio_b64, language=payload.language)
 
 
 @app.get("/api/v1/uploads/{filename}", include_in_schema=False)

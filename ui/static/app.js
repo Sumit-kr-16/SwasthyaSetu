@@ -29,6 +29,7 @@
       intake: document.getElementById("section-intake"),
       assessment: document.getElementById("section-assessment"),
       monitoring: document.getElementById("section-monitoring"),
+      voiceChat: document.getElementById("section-voice-chat"),
     },
     alarmBanner: document.getElementById("alarm-banner"),
     alarmBannerText: document.getElementById("alarm-banner-text"),
@@ -111,6 +112,16 @@
     remindersList: document.getElementById("reminders-list"),
     remindersCountPill: document.getElementById("reminders-count-pill"),
 
+    openVoiceChatBtn: document.getElementById("open-voice-chat-btn"),
+    vcBackBtn: document.getElementById("vc-back-btn"),
+    vcLangPill: document.getElementById("vc-lang-pill"),
+    vcOrb: document.getElementById("vc-orb"),
+    vcStateText: document.getElementById("vc-state-text"),
+    vcTalkBtn: document.getElementById("vc-talk-btn"),
+    vcStopAudioBtn: document.getElementById("vc-stop-audio-btn"),
+    vcTurnPill: document.getElementById("vc-turn-pill"),
+    vcChatLog: document.getElementById("vc-chat-log"),
+
     srStatus: document.getElementById("sr-status"),
   };
 
@@ -123,16 +134,25 @@
   }
 
   function switchSection(name) {
+    if (name !== "voiceChat") {
+      stopVoiceOutput();
+    }
     state.activeSection = name;
     for (const [key, sec] of Object.entries(els.sections)) {
-      sec.hidden = key !== name;
+      if (sec) sec.hidden = key !== name;
     }
+    const navHighlight = name === "voiceChat" ? "assessment" : name;
     for (const tab of els.navTabs) {
-      if (tab.dataset.section === name) {
+      if (tab.dataset.section === navHighlight) {
         tab.setAttribute("aria-current", "page");
       } else {
         tab.removeAttribute("aria-current");
       }
+    }
+    if (name === "voiceChat") {
+      els.vcLangPill.textContent = els.langSelect.selectedOptions[0]?.textContent || state.language;
+      els.vcTurnPill.textContent = els.turnPill.textContent;
+      renderChatLog();
     }
     if (name === "monitoring") {
       loadDocuments();
@@ -154,24 +174,27 @@
   }
 
   function renderChatLog() {
-    els.chatLog.replaceChildren();
-    for (const msg of state.chatMessages) {
-      const wrapper = document.createElement("div");
-      wrapper.className =
-        msg.role === "user" ? "chat-msg chat-msg-user" : "chat-msg chat-msg-assistant";
+    const targets = [els.chatLog, els.vcChatLog].filter(Boolean);
+    for (const container of targets) {
+      container.replaceChildren();
+      for (const msg of state.chatMessages) {
+        const wrapper = document.createElement("div");
+        wrapper.className =
+          msg.role === "user" ? "chat-msg chat-msg-user" : "chat-msg chat-msg-assistant";
 
-      const label = document.createElement("span");
-      label.className = "chat-role";
-      label.textContent = msg.role === "user" ? t("s2.chatYou") : t("s2.chatAssistant");
+        const label = document.createElement("span");
+        label.className = "chat-role";
+        label.textContent = msg.role === "user" ? t("s2.chatYou") : t("s2.chatAssistant");
 
-      const body = document.createElement("div");
-      body.textContent = msg.text;
+        const body = document.createElement("div");
+        body.textContent = msg.text;
 
-      wrapper.appendChild(label);
-      wrapper.appendChild(body);
-      els.chatLog.appendChild(wrapper);
+        wrapper.appendChild(label);
+        wrapper.appendChild(body);
+        container.appendChild(wrapper);
+      }
+      container.scrollTop = container.scrollHeight;
     }
-    els.chatLog.scrollTop = els.chatLog.scrollHeight;
   }
 
   function appendMessage(role, text) {
@@ -467,6 +490,7 @@
 
       state.turnNumber = data.turn_number;
       els.turnPill.textContent = `Turn ${data.turn_number} / 4`;
+      if (els.vcTurnPill) els.vcTurnPill.textContent = els.turnPill.textContent;
       updateStepper(Math.min(data.turn_number, 3), data.intake_complete);
       appendMessage("assistant", data.assistant_message);
 
@@ -476,6 +500,7 @@
       } else {
         els.formStatus.textContent = "Answer the follow-up above to pinpoint the cause.";
       }
+      return data;
     } catch (err) {
       els.formStatus.textContent = err.message;
     } finally {
@@ -834,6 +859,158 @@
     }
   }
 
+  // --- SECTION 4: LIVE VOICE CHAT ---
+  const BCP47_MAP = {
+    en: "en-IN",
+    hi: "hi-IN",
+    "hi-latn": "hi-IN",
+    kn: "kn-IN",
+    ta: "ta-IN",
+    te: "te-IN",
+    mr: "mr-IN",
+    bn: "bn-IN",
+    gu: "gu-IN",
+    ml: "ml-IN",
+  };
+
+  let activeAudioEl = null;
+  let vcRecorder = null;
+  let vcChunks = [];
+  let vcRecording = false;
+
+  function setVoiceOrbState(mode, textKey) {
+    if (!els.vcOrb || !els.vcStateText) return;
+    els.vcOrb.className = mode ? `voice-orb state-${mode}` : "voice-orb";
+    if (textKey) els.vcStateText.textContent = t(textKey);
+  }
+
+  function stopVoiceOutput() {
+    if (activeAudioEl) {
+      activeAudioEl.pause();
+      activeAudioEl = null;
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (!vcRecording) {
+      setVoiceOrbState("", "vc.ready");
+    }
+  }
+
+  async function speakText(text, lang) {
+    if (!text || !text.trim()) return;
+    stopVoiceOutput();
+    setVoiceOrbState("speaking", "vc.speaking");
+
+    try {
+      const resp = await fetch("/api/v1/nlp/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language: lang }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.audio_base64) {
+          activeAudioEl = new Audio(`data:audio/wav;base64,${data.audio_base64}`);
+          activeAudioEl.onended = () => setVoiceOrbState("", "vc.ready");
+          await activeAudioEl.play();
+          return;
+        }
+      }
+    } catch {
+      // Fallback to browser Web Speech API
+    }
+
+    if ("speechSynthesis" in window) {
+      const utter = new SpeechSynthesisUtterance(text);
+      const targetLocale = BCP47_MAP[lang] || "en-IN";
+      utter.lang = targetLocale;
+      const voices = window.speechSynthesis.getVoices();
+      const matched = voices.find((v) =>
+        v.lang.toLowerCase().startsWith(targetLocale.split("-")[0])
+      );
+      if (matched) utter.voice = matched;
+      utter.onend = () => setVoiceOrbState("", "vc.ready");
+      utter.onerror = () => setVoiceOrbState("", "vc.ready");
+      window.speechSynthesis.speak(utter);
+    } else {
+      setVoiceOrbState("", "vc.ready");
+    }
+  }
+
+  async function processLiveVoiceTurn(audioBlob) {
+    setVoiceOrbState("", "vc.thinking");
+    const formData = new FormData();
+    formData.append("file", audioBlob, "live-voice.webm");
+    formData.append("language", state.language);
+
+    try {
+      const trResp = await fetch("/api/v1/audio/transcribe", {
+        method: "POST",
+        body: formData,
+      });
+      if (!trResp.ok) throw new Error("Voice transcription failed.");
+      const trData = await trResp.json();
+      const spoken = (trData.transcript || "").trim();
+      if (!spoken) {
+        setVoiceOrbState("", "vc.ready");
+        return;
+      }
+
+      const turnData = await sendChatMessage(spoken);
+      if (turnData) {
+        let toSpeak = turnData.assistant_message;
+        if (turnData.intake_complete && turnData.final_report) {
+          toSpeak = `${turnData.assistant_message} ${turnData.final_report.summary}`;
+        }
+        await speakText(toSpeak, state.language);
+      } else {
+        setVoiceOrbState("", "vc.ready");
+      }
+    } catch (err) {
+      if (els.vcStateText) els.vcStateText.textContent = err.message;
+      setVoiceOrbState("", null);
+    }
+  }
+
+  async function toggleLiveVoiceTurn() {
+    if (vcRecording && vcRecorder) {
+      vcRecorder.stop();
+      vcRecording = false;
+      els.vcTalkBtn.setAttribute("aria-pressed", "false");
+      els.vcTalkBtn.textContent = t("vc.startSpeaking");
+      return;
+    }
+
+    stopVoiceOutput();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      els.vcStateText.textContent = "Microphone is not available in this browser.";
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      vcChunks = [];
+      vcRecorder = new MediaRecorder(stream);
+      vcRecorder.addEventListener("dataavailable", (e) => {
+        if (e.data.size > 0) vcChunks.push(e.data);
+      });
+      vcRecorder.addEventListener("stop", async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(vcChunks, { type: "audio/webm" });
+        await processLiveVoiceTurn(blob);
+      });
+
+      vcRecorder.start();
+      vcRecording = true;
+      els.vcTalkBtn.setAttribute("aria-pressed", "true");
+      els.vcTalkBtn.textContent = t("vc.stopSpeaking");
+      setVoiceOrbState("listening", "vc.listening");
+    } catch {
+      els.vcStateText.textContent = "Microphone permission denied or unavailable.";
+    }
+  }
+
   // Event bindings
   for (const tab of els.navTabs) {
     tab.addEventListener("click", () => switchSection(tab.dataset.section));
@@ -846,6 +1023,18 @@
     els.s2HelpClose.addEventListener("click", () => els.s2HelpDialog.close());
   }
   els.gotoMonitoringBtn.addEventListener("click", () => switchSection("monitoring"));
+  if (els.openVoiceChatBtn) {
+    els.openVoiceChatBtn.addEventListener("click", () => switchSection("voiceChat"));
+  }
+  if (els.vcBackBtn) {
+    els.vcBackBtn.addEventListener("click", () => switchSection("assessment"));
+  }
+  if (els.vcTalkBtn) {
+    els.vcTalkBtn.addEventListener("click", toggleLiveVoiceTurn);
+  }
+  if (els.vcStopAudioBtn) {
+    els.vcStopAudioBtn.addEventListener("click", stopVoiceOutput);
+  }
   els.dismissAlarmBtn.addEventListener("click", () => {
     els.alarmBanner.hidden = true;
   });
@@ -881,6 +1070,9 @@
       window.SwasthyaSetuI18n.apply(state.language);
     }
     renderChatLog();
+    if (state.activeSection === "voiceChat") {
+      els.vcLangPill.textContent = els.langSelect.selectedOptions[0]?.textContent || state.language;
+    }
     if (state.lastReport) {
       renderReport(state.lastReport, state.lastTriage);
     }

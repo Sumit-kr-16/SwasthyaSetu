@@ -106,3 +106,12 @@ def test_image_upload_accepts_valid_png() -> None:
     )
     assert resp.status_code == 200
     assert resp.json()["size_bytes"] > 0
+
+
+def test_nlp_tts_endpoint_returns_valid_schema() -> None:
+    resp = client.post(
+        "/api/v1/nlp/tts",
+        json={"text": "Wash the wound gently with clean water.", "language": "en"},
+    )
+    assert resp.status_code == 200
+    assert "audio_base64" in resp.json()
