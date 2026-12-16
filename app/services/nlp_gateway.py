@@ -149,8 +149,9 @@ class NLPGateway:
                     {
                         "text": (
                             f"Translate the following English medical first-aid guidance into "
-                            f"{_gemini_lang_label(target_lang)}. Output ONLY the "
-                            f"translated text:\n\n{text}"
+                            f"{_gemini_lang_label(target_lang)} by meaning, using natural, "
+                            f"everyday clinical terms in that language (never literal word-for-word "
+                            f"transliteration). Output ONLY the translated text:\n\n{text}"
                         )
                     }
                 ]
@@ -316,7 +317,9 @@ class NLPGateway:
                     [
                         {
                             "text": (
-                                f"Translate the following text into {_gemini_lang_label(target_lang)}. "
+                                f"Translate the following text into {_gemini_lang_label(target_lang)} "
+                                f"by meaning, using natural medical and everyday terms in that language "
+                                f"(not literal word-for-word transliteration). "
                                 f"Output ONLY the translated text:\n\n{item}"
                             )
                         }
