@@ -204,6 +204,7 @@ body {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   padding: 1rem 1.125rem;
+  box-shadow: 0 1px 3px rgba(15, 76, 92, 0.05);
 }
 
 .panel-header {
@@ -211,23 +212,25 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-hairline);
   margin-bottom: 0.75rem;
 }
 
 .panel-title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
 .turn-pill {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   font-weight: 600;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
@@ -332,15 +335,17 @@ body {
 
 .chat-msg {
   max-width: 88%;
-  padding: 0.75rem 0.875rem;
-  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.9375rem;
+  border-radius: var(--radius-md);
   font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 .chat-msg-user {
   align-self: flex-end;
   background: var(--brand-teal);
   color: #ffffff;
+  border-bottom-right-radius: 2px;
 }
 
 .chat-msg-assistant {
@@ -348,6 +353,8 @@ body {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
+  border-bottom-left-radius: 2px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
 }
 
 .chat-role {
@@ -712,12 +719,14 @@ body {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .icon-tile-btn:hover {
   border-color: var(--brand-teal);
   background: #eff6f7;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(15, 76, 92, 0.08);
 }
 
 /* Live Voice Chat Stage */
@@ -1143,13 +1152,19 @@ body {
 .item-card {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
-  padding: 0.75rem;
+  padding: 0.75rem 0.875rem;
   background: var(--bg-canvas);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.item-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
 }
 
 .item-card.reminder-paused {
