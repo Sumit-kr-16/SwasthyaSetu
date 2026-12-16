@@ -412,7 +412,12 @@
       HIGH: t("s2.triageHigh"),
     };
     els.triageBadge.textContent = levelLabels[level] || level;
-    els.categoryTag.textContent = report.visual_category.replaceAll("_", " ");
+    const catKey = `cat.${report.visual_category}`;
+    const translatedCat = t(catKey);
+    els.categoryTag.textContent =
+      translatedCat !== catKey
+        ? translatedCat
+        : report.visual_category.replaceAll("_", " ");
     els.reportSummary.textContent = report.summary;
     els.emergencyCallCta.hidden = level !== "HIGH";
 
