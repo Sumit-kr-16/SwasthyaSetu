@@ -121,6 +121,15 @@
     vcStopAudioBtn: document.getElementById("vc-stop-audio-btn"),
     vcTurnPill: document.getElementById("vc-turn-pill"),
     vcChatLog: document.getElementById("vc-chat-log"),
+    vcReportBox: document.getElementById("vc-report-box"),
+    vcTriageBanner: document.getElementById("vc-triage-banner"),
+    vcTriageBadge: document.getElementById("vc-triage-badge"),
+    vcCategoryTag: document.getElementById("vc-category-tag"),
+    vcReportSummary: document.getElementById("vc-report-summary"),
+    vcEmergencyCta: document.getElementById("vc-emergency-cta"),
+    vcActionsList: document.getElementById("vc-actions-list"),
+    vcOtcSection: document.getElementById("vc-otc-section"),
+    vcOtcGrid: document.getElementById("vc-otc-grid"),
 
     srStatus: document.getElementById("sr-status"),
   };
@@ -216,6 +225,11 @@
     els.actionsList.replaceChildren();
     els.otcGrid.replaceChildren();
     els.escalationList.replaceChildren();
+    if (els.vcReportBox) {
+      els.vcReportBox.hidden = true;
+      els.vcActionsList.replaceChildren();
+      els.vcOtcGrid.replaceChildren();
+    }
   }
 
   function clearImage() {
@@ -414,10 +428,11 @@
     els.triageBadge.textContent = levelLabels[level] || level;
     const catKey = `cat.${report.visual_category}`;
     const translatedCat = t(catKey);
-    els.categoryTag.textContent =
+    const catLabel =
       translatedCat !== catKey
         ? translatedCat
         : report.visual_category.replaceAll("_", " ");
+    els.categoryTag.textContent = catLabel;
     els.reportSummary.textContent = report.summary;
     els.emergencyCallCta.hidden = level !== "HIGH";
 
@@ -464,7 +479,43 @@
     }
 
     els.disclaimerBox.textContent = report.disclaimer;
+    renderVoiceChatReport(report, levelLabels, catLabel);
     announce(`Triage assessment complete. Urgency level: ${level}.`);
+  }
+
+  function renderVoiceChatReport(report, levelLabels, catLabel) {
+    if (!els.vcReportBox) return;
+    const level = report.triage_level;
+    els.vcReportBox.hidden = false;
+    els.vcTriageBanner.className = `triage-banner tier-${level}`;
+    els.vcTriageBadge.textContent = levelLabels[level] || level;
+    els.vcCategoryTag.textContent = catLabel;
+    els.vcReportSummary.textContent = report.summary;
+    els.vcEmergencyCta.hidden = level !== "HIGH";
+
+    els.vcActionsList.replaceChildren();
+    for (const step of report.immediate_actions) {
+      const li = document.createElement("li");
+      li.textContent = step;
+      els.vcActionsList.appendChild(li);
+    }
+
+    els.vcOtcGrid.replaceChildren();
+    if (level === "LOW" && Array.isArray(report.otc_suggestions) && report.otc_suggestions.length > 0) {
+      els.vcOtcSection.hidden = false;
+      for (const otc of report.otc_suggestions) {
+        const card = document.createElement("article");
+        card.className = "otc-card";
+        const title = document.createElement("h4");
+        title.textContent = otc.ingredient;
+        const guidance = document.createElement("p");
+        guidance.textContent = `${t("s2.otcGuidance")}: ${otc.guidance}`;
+        card.append(title, guidance);
+        els.vcOtcGrid.appendChild(card);
+      }
+    } else {
+      els.vcOtcSection.hidden = true;
+    }
   }
 
   async function sendChatMessage(message) {

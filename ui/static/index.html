@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SwasthyaSetu | Multilingual AI First-Aid &amp; Triage Companion</title>
   <link rel="icon" href="/logo.png" type="image/png">
-  <link rel="stylesheet" href="/static/styles.css?v=7">
-  <script src="/static/i18n.js?v=7" defer></script>
-  <script src="/static/app.js?v=7" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=8">
+  <script src="/static/i18n.js?v=8" defer></script>
+  <script src="/static/app.js?v=8" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main clinical workspace</a>
@@ -512,6 +512,27 @@
           <span id="vc-turn-pill" class="turn-pill">Turn 0 / 4</span>
         </div>
         <div id="vc-chat-log" class="chat-log vc-chat-log" aria-label="Live voice conversation transcript"></div>
+
+        <div id="vc-report-box" class="vc-report-box" hidden>
+          <div id="vc-triage-banner" class="triage-banner">
+            <div class="triage-badge-row">
+              <span id="vc-triage-badge" class="triage-badge"></span>
+              <span id="vc-category-tag" class="category-tag"></span>
+            </div>
+            <p id="vc-report-summary"></p>
+            <a id="vc-emergency-cta" href="tel:112" class="btn-emergency" data-i18n="s2.call112" hidden>
+              Call Emergency Services (112)
+            </a>
+          </div>
+          <div class="report-section">
+            <h3 data-i18n="s2.remediesHeading">Tested Home Remedies &amp; First-Aid Steps</h3>
+            <ol id="vc-actions-list" class="report-list"></ol>
+          </div>
+          <div id="vc-otc-section" class="report-section" hidden>
+            <h3 data-i18n="s2.otcHeading">Low-Risk OTC Medications (No Major Background Check Needed)</h3>
+            <div id="vc-otc-grid" class="otc-grid"></div>
+          </div>
+        </div>
       </section>
     </section>
   </main>

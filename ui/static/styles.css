@@ -621,6 +621,14 @@ body {
     margin-bottom: 0;
   }
 
+  #section-voice-chat .vc-report-box {
+    max-height: 50%;
+    overflow-y: auto;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-hairline);
+  }
+
   #section-assessment #report-container {
     flex: 1;
     min-height: 0;

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import mimetypes
 from typing import Optional
 
@@ -36,9 +37,18 @@ def _gemini_lang_label(lang: SupportedLanguage) -> str:
 class NLPGateway:
     """Handles Speech-to-Text, Translation (to/from English), and optional TTS."""
 
+    def __init__(self) -> None:
+        self._http_client: Optional[httpx.AsyncClient] = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(timeout=25.0)
+        return self._http_client
+
     async def _gemini_generate(
         self,
         parts: list[dict],
+        json_mode: bool = False,
     ) -> Optional[str]:
         """Call Gemini API for lightweight audio transcription or translation."""
         settings = get_settings()
@@ -48,14 +58,14 @@ class NLPGateway:
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{settings.gemini_model}:generateContent?key={settings.gemini_api_key}"
         )
+        body: dict = {"contents": [{"parts": parts}]}
+        if json_mode:
+            body["generationConfig"] = {"responseMimeType": "application/json"}
         try:
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                resp = await client.post(
-                    url,
-                    json={"contents": [{"parts": parts}]},
-                )
-                resp.raise_for_status()
-                return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            client = self._get_client()
+            resp = await client.post(url, json=body)
+            resp.raise_for_status()
+            return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
         except (httpx.HTTPError, KeyError, IndexError):
             return None
 
@@ -269,29 +279,48 @@ class NLPGateway:
         report: FinalReport,
         target_lang: SupportedLanguage,
     ) -> FinalReport:
-        """Back-translate FinalReport user-facing fields into the target language."""
+        """Back-translate FinalReport user-facing fields in a single fast batch."""
         if target_lang == SupportedLanguage.EN:
             return report
 
         localized = report.model_copy(deep=True)
-        localized.summary = await self.translate_from_english(report.summary, target_lang)
-        localized.immediate_actions = [
-            await self.translate_from_english(step, target_lang)
-            for step in report.immediate_actions
+        flat_texts: list[str] = [
+            report.summary,
+            *report.immediate_actions,
+            *report.escalation_triggers,
+            report.disclaimer,
         ]
-        localized.escalation_triggers = [
-            await self.translate_from_english(trig, target_lang)
-            for trig in report.escalation_triggers
-        ]
-        localized.disclaimer = await self.translate_from_english(
-            report.disclaimer, target_lang
-        )
-        for otc in localized.otc_suggestions:
-            otc.use_case = await self.translate_from_english(otc.use_case, target_lang)
-            otc.guidance = await self.translate_from_english(otc.guidance, target_lang)
-            otc.contraindication_notes = await self.translate_from_english(
-                otc.contraindication_notes, target_lang
+        for otc in report.otc_suggestions:
+            flat_texts.extend(
+                [otc.use_case, otc.guidance, otc.contraindication_notes]
             )
+
+        translated = await self.translate_batch(flat_texts, target_lang)
+        if len(translated) != len(flat_texts):
+            localized.language = target_lang
+            return localized
+
+        idx = 0
+        localized.summary = translated[idx]
+        idx += 1
+
+        n_act = len(report.immediate_actions)
+        localized.immediate_actions = translated[idx : idx + n_act]
+        idx += n_act
+
+        n_esc = len(report.escalation_triggers)
+        localized.escalation_triggers = translated[idx : idx + n_esc]
+        idx += n_esc
+
+        localized.disclaimer = translated[idx]
+        idx += 1
+
+        for otc in localized.otc_suggestions:
+            otc.use_case = translated[idx]
+            otc.guidance = translated[idx + 1]
+            otc.contraindication_notes = translated[idx + 2]
+            idx += 3
+
         localized.language = target_lang
         return localized
 
@@ -300,7 +329,7 @@ class NLPGateway:
         texts: list[str],
         target_lang: SupportedLanguage,
     ) -> list[str]:
-        """Translate a list of chat/UI strings into target_lang."""
+        """Translate a list of strings in one single batched Gemini request."""
         if not texts:
             return []
         settings = get_settings()
@@ -309,23 +338,31 @@ class NLPGateway:
         ):
             return texts
 
-        async def _translate_one(item: str) -> str:
-            if not item.strip():
-                return item
-            if settings.gemini_api_key and not settings.sarvam_api_key:
-                res = await self._gemini_generate(
-                    [
-                        {
-                            "text": (
-                                f"Translate the following text into {_gemini_lang_label(target_lang)} "
-                                f"by meaning, using natural medical and everyday terms in that language "
-                                f"(not literal word-for-word transliteration). "
-                                f"Output ONLY the translated text:\n\n{item}"
-                            )
-                        }
-                    ]
-                )
-                return res or item
-            return await self.translate_from_english(item, target_lang)
+        if settings.gemini_api_key and not settings.sarvam_api_key:
+            raw = await self._gemini_generate(
+                [
+                    {
+                        "text": (
+                            f"Translate each string in the following JSON array into "
+                            f"{_gemini_lang_label(target_lang)} by meaning, using natural "
+                            f"medical and everyday terms (never literal word-for-word "
+                            f"transliteration). Return ONLY a JSON array of the exact same "
+                            f"length ({len(texts)}):\n\n{json.dumps(texts, ensure_ascii=False)}"
+                        )
+                    }
+                ],
+                json_mode=True,
+            )
+            if raw:
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, list) and len(parsed) == len(texts):
+                        return [str(item) for item in parsed]
+                except json.JSONDecodeError:
+                    pass
 
-        return list(await asyncio.gather(*(_translate_one(t) for t in texts)))
+        return list(
+            await asyncio.gather(
+                *(self.translate_from_english(t, target_lang) for t in texts)
+            )
+        )
