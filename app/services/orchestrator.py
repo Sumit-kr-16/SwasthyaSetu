@@ -18,6 +18,24 @@ from app.services.nlp_gateway import NLPGateway
 from app.services.rag_engine import RAGEngine
 from app.services.triage_engine import assess_case
 
+_ENGLISH_FALLBACK_PREFIXES = (
+    "Thank you for sharing those details.",
+    "Thank you. I have enough context",
+    "I have noted your symptoms.",
+    "Got it. Before I run the triage check",
+)
+
+
+def _needs_chat_translation(text: str, lang: SupportedLanguage) -> bool:
+    """Return True when a chat reply still needs translation into target lang."""
+    if lang == SupportedLanguage.EN or not text.strip():
+        return False
+    if text.startswith(_ENGLISH_FALLBACK_PREFIXES):
+        return True
+    if lang != SupportedLanguage.HINGLISH and all(ord(ch) < 128 for ch in text):
+        return True
+    return False
+
 
 class SwasthyaSetuOrchestrator:
     """Coordinates NLP Gateway, Chat VLM, Vision Scorer, Triage Engine, and RAG Engine."""
@@ -77,14 +95,17 @@ class SwasthyaSetuOrchestrator:
         state = self.get_or_create_session(session_id=session_id, language=language)
         english_msg = await self.nlp.translate_to_english(message, source_lang=language)
 
-        reply_en, complete, handoff = await self.vlm.process_turn(
+        reply_raw, complete, handoff = await self.vlm.process_turn(
             state=state,
             user_message=english_msg,
             image_uri=image_uri,
         )
-        reply_localized = await self.nlp.translate_from_english(
-            reply_en, target_lang=language
-        )
+        if _needs_chat_translation(reply_raw, language):
+            reply_localized = await self.nlp.translate_from_english(
+                reply_raw, target_lang=language
+            )
+        else:
+            reply_localized = reply_raw
 
         triage_result: Optional[TriageResult] = None
         final_report: Optional[FinalReport] = None

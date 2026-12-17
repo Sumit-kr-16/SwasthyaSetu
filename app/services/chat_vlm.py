@@ -17,6 +17,7 @@ import httpx
 
 from app.config import get_settings
 from app.schemas import AgeGroup, ClinicalIntakePayload, SupportedLanguage
+from app.services.nlp_gateway import _gemini_lang_label
 from app.services.triage_engine import RED_FLAG_KEYWORDS
 
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "prompts" / "opqrst_system.txt"
@@ -153,13 +154,19 @@ class ChatVLMService:
         history_text = "\n".join(
             f"{m['role'].upper()}: {m['content']}" for m in state.messages
         )
+        target_label = _gemini_lang_label(state.language)
         prompt = (
             f"{self.system_prompt}\n\n"
+            f"Target User Language: {target_label} (code: {state.language.value})\n"
             f"Current Turn: {state.turn_count}/4\n"
             f"Conversation:\n{history_text}\n\n"
             "Respond with a JSON object containing keys: "
             "assistant_message (string), intake_complete (boolean), "
-            "and optional handoff_payload (object matching ClinicalIntakePayload)."
+            "and optional handoff_payload (object matching ClinicalIntakePayload). "
+            f"IMPORTANT: Write 'assistant_message' directly in {target_label} by meaning, "
+            "using natural, everyday clinical wording in that language (never literal "
+            "word-for-word transliteration). Keep all 'handoff_payload' field values "
+            "(normalized_symptoms, suspected_causes, red_flag_symptoms_reported) in English."
         )
         parts: list[dict] = [{"text": prompt}]
         if state.image_uri and Path(state.image_uri).is_file():
@@ -218,11 +225,11 @@ class ChatVLMService:
             complete = bool(gemini_data.get("intake_complete", False)) or state.turn_count >= 4
             if complete:
                 raw_handoff = gemini_data.get("handoff_payload")
-                handoff = (
-                    ClinicalIntakePayload(**raw_handoff)
-                    if isinstance(raw_handoff, dict)
-                    else self._build_handoff_payload(state)
-                )
+                if isinstance(raw_handoff, dict):
+                    raw_handoff.setdefault("language", state.language.value)
+                    handoff = ClinicalIntakePayload(**raw_handoff)
+                else:
+                    handoff = self._build_handoff_payload(state)
                 state.completed = True
                 state.messages.append({"role": "assistant", "content": reply})
                 return reply, True, handoff

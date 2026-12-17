@@ -28,10 +28,22 @@ SARVAM_LANGUAGE_CODES: dict[SupportedLanguage, str] = {
 }
 
 
+_GEMINI_LANGUAGE_NAMES: dict[SupportedLanguage, str] = {
+    SupportedLanguage.EN: "English",
+    SupportedLanguage.HI: "Hindi (Devanagari script)",
+    SupportedLanguage.HINGLISH: "natural Hinglish (conversational Hindi written in Roman/English script)",
+    SupportedLanguage.KN: "Kannada",
+    SupportedLanguage.TA: "Tamil",
+    SupportedLanguage.TE: "Telugu",
+    SupportedLanguage.MR: "Marathi (Devanagari script)",
+    SupportedLanguage.BN: "Bengali",
+    SupportedLanguage.GU: "Gujarati",
+    SupportedLanguage.ML: "Malayalam",
+}
+
+
 def _gemini_lang_label(lang: SupportedLanguage) -> str:
-    if lang == SupportedLanguage.HINGLISH:
-        return "natural Hinglish (conversational Hindi written in Roman/English script)"
-    return lang.value
+    return _GEMINI_LANGUAGE_NAMES.get(lang, lang.value)
 
 
 class NLPGateway:
@@ -61,13 +73,18 @@ class NLPGateway:
         body: dict = {"contents": [{"parts": parts}]}
         if json_mode:
             body["generationConfig"] = {"responseMimeType": "application/json"}
-        try:
-            client = self._get_client()
-            resp = await client.post(url, json=body)
-            resp.raise_for_status()
-            return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        except (httpx.HTTPError, KeyError, IndexError):
-            return None
+        for attempt in range(2):
+            try:
+                client = self._get_client()
+                resp = await client.post(url, json=body)
+                resp.raise_for_status()
+                return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            except (httpx.HTTPError, KeyError, IndexError):
+                if attempt == 0:
+                    await asyncio.sleep(0.3)
+                    continue
+                return None
+        return None
 
     async def translate_to_english(
         self,
