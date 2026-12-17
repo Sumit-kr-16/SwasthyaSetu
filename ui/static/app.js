@@ -80,6 +80,10 @@
     scoreGrid: document.getElementById("score-grid"),
     rulesList: document.getElementById("rules-list"),
     actionsList: document.getElementById("actions-list"),
+    demoVideoSection: document.getElementById("demo-video-section"),
+    remedyDemoVideo: document.getElementById("remedy-demo-video"),
+    remedyDemoSource: document.getElementById("remedy-demo-source"),
+    remedyDemoTrack: document.getElementById("remedy-demo-track"),
     otcSection: document.getElementById("otc-section"),
     otcGrid: document.getElementById("otc-grid"),
     escalationList: document.getElementById("escalation-list"),
@@ -223,6 +227,10 @@
     els.scoreGrid.replaceChildren();
     els.rulesList.replaceChildren();
     els.actionsList.replaceChildren();
+    if (els.demoVideoSection) {
+      els.demoVideoSection.hidden = true;
+      els.remedyDemoVideo.pause();
+    }
     els.otcGrid.replaceChildren();
     els.escalationList.replaceChildren();
     if (els.vcReportBox) {
@@ -443,6 +451,13 @@
       const li = document.createElement("li");
       li.textContent = step;
       els.actionsList.appendChild(li);
+    }
+
+    if (els.demoVideoSection && report.visual_category) {
+      els.demoVideoSection.hidden = false;
+      els.remedyDemoSource.src = `/static/demos/${report.visual_category}.mp4`;
+      els.remedyDemoTrack.src = `/static/demos/${report.visual_category}.vtt`;
+      els.remedyDemoVideo.load();
     }
 
     els.otcGrid.replaceChildren();
